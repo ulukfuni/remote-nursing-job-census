@@ -1,5 +1,7 @@
 # Remote nursing job census
 
+![CI](https://github.com/ulukfuni/remote-nursing-job-census/actions/workflows/ci.yml/badge.svg)
+
 A reproducible snapshot of US remote nursing postings across four SearchApi job engines, with an optional comparison against a Jobboardly-powered board.
 
 No dependencies. Node 22+ (global `fetch`, `--env-file-if-exists`).
@@ -12,12 +14,12 @@ No dependencies. Node 22+ (global `fetch`, `--env-file-if-exists`).
 4. Deduplicates with a strict key and a fuzzy second pass.
 5. Optionally compares the four-API census with a Jobboardly board export (all states, import vs direct, publish lag).
 
-The published 2026-12-05 snapshot is in [`results/`](results/): 2,271 rows, 484 strict remote postings, 746 broad after fuzzy merge.
+The published 2026-12-05 snapshot is in [`results/`](results/): 2,271 rows, 484 strict remote postings, 746 broad after fuzzy merge. See [`results/README.md`](results/README.md) for the schema and caveats.
 
 ## Quickstart
 
 ```sh
-git clone <this repo> remote-nursing-job-census
+git clone https://github.com/ulukfuni/remote-nursing-job-census.git
 cd remote-nursing-job-census
 node --version   # 22+
 
