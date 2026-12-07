@@ -1,0 +1,56 @@
+[
+  {
+    "title": "Remote Utilization Review RN",
+    "company": { "name": "Novant Health" },
+    "location_limits": ["US"],
+    "arrangement": "Full-time",
+    "categories": [{ "name": "Registered Nurse" }, { "name": "Utilization Review" }],
+    "salary": {
+      "minimum": { "cents": 8000000, "currency_iso": "USD" },
+      "maximum": { "cents": 9500000, "currency_iso": "USD" },
+      "schedule": "yearly"
+    },
+    "description": { "html": "<p>Remote nursing utilization review role.</p>" },
+    "published_at": "2026-12-03T10:00:00.000Z",
+    "created_at": "2026-12-05T22:00:00.000Z",
+    "expires_at": "2026-12-31T00:00:00.000Z",
+    "links": { "self": "https://www.nurseremotely.com/jobs/remote-utilization-review-rn-1" },
+    "application": { "url": "https://careers.novanthealth.org/job/1" }
+  },
+  {
+    "title": "Telehealth Registered Nurse",
+    "company": { "name": "Included Health" },
+    "location_limits": ["United States"],
+    "arrangement": "Full-time",
+    "categories": [{ "name": "Registered Nurse" }],
+    "salary": {
+      "minimum": { "cents": 7000000, "currency_iso": "USD" },
+      "maximum": { "cents": 8500000, "currency_iso": "USD" },
+      "schedule": "yearly"
+    },
+    "description": { "html": "<p>Virtual primary care triage.</p>" },
+    "published_at": "2026-12-02T09:00:00.000Z",
+    "created_at": "2026-12-04T21:00:00.000Z",
+    "expires_at": "2026-12-31T00:00:00.000Z",
+    "links": { "self": "https://www.nurseremotely.com/jobs/telehealth-rn-2" },
+    "application": { "url": "https://includedhealth.com/careers/2" }
+  },
+  {
+    "title": "Nurse Practitioner - Telehealth",
+    "company": { "name": "Teladoc Health" },
+    "location_limits": ["US"],
+    "arrangement": "Full-time",
+    "categories": [{ "name": "Nurse Practitioner" }],
+    "salary": {
+      "minimum": { "cents": 11000000, "currency_iso": "USD" },
+      "maximum": { "cents": 13000000, "currency_iso": "USD" },
+      "schedule": "yearly"
+    },
+    "description": { "html": "<p>NP telehealth role.</p>" },
+    "published_at": "2026-12-03T08:00:00.000Z",
+    "created_at": "2026-12-05T20:00:00.000Z",
+    "expires_at": "2026-12-31T00:00:00.000Z",
+    "links": { "self": "https://www.nurseremotely.com/jobs/np-telehealth-3" },
+    "application": { "url": "https://teladoc.com/careers/3" }
+  }
+]

@@ -23,9 +23,11 @@ git clone https://github.com/ulukfuni/remote-nursing-job-census.git
 cd remote-nursing-job-census
 node --version   # 22+
 
-npm test         # offline: parser/dedupe/analyzer + mocked collector
+npm run check    # syntax check (node --check) on every .mjs file
+npm test         # offline: parser/dedupe/analyzer + mocked collector + first-party
 npm run demo     # offline: fixture data -> demo-report.md
 npm run plan     # offline: request count and cost estimate
+npm run verify   # verify headline counts (484 strict, 746 broad, 40 RN, 15/25)
 ```
 
 Live run:
@@ -55,7 +57,9 @@ npm run board:public
 
 | command | what it does |
 |---|---|
-| `npm test` | offline tests (16 analyzer tests + mocked collector e2e) |
+| `npm run check` | `node --check` on every `.mjs` file (runs first in CI) |
+| `npm test` | offline tests (16 analyzer tests + mocked collector e2e + 29 first-party tests) |
+| `npm run verify` | recomputes headline counts (484 strict, 746 broad, 40 RN, 15 matched, 25 unmatched) |
 | `npm run demo` | fixture-only report; no keys, no network |
 | `npm run plan` | request plan and cost estimate |
 | `npm run census` | live four-API sweep into `.data/` |
@@ -75,7 +79,8 @@ demo.mjs               offline fixture pipeline
 fetch-board.mjs        one request to the public board feed
 fetch-jobboardly.mjs   paginated Jobboardly Management API export
 compare-jobboardly.mjs standalone board-vs-APIs comparison
-fixtures/              documented SearchApi response shapes
+verify-snapshot.mjs    headline count verifier (results/ + optional data/ snapshot)
+fixtures/              documented SearchApi response shapes + board fixtures
 results/               published snapshot report (JSON + Markdown)
 docs/                  method notes and article notes
 ```
@@ -89,6 +94,8 @@ Default plan: 120 SearchApi requests (~$0.48 at $4/1,000), before early paginati
 - [`docs/METHOD.md`](docs/METHOD.md) — definitions, window, dedupe, pay normalization, biases.
 - [`docs/FINDINGS.md`](docs/FINDINGS.md) — the numbers and the claims that survive scrutiny.
 - [`docs/ARTICLE-NOTES.md`](docs/ARTICLE-NOTES.md) — outline for the technical post.
+- [`CONTRIBUTING.md`](CONTRIBUTING.md) — local setup, test, and PR rules.
+- [`SECURITY.md`](SECURITY.md) — vulnerability reporting.
 
 ## Scope
 
