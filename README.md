@@ -1,0 +1,97 @@
+# Remote nursing job census
+
+A reproducible snapshot of US remote nursing postings across four SearchApi job engines, with an optional comparison against a Jobboardly-powered board.
+
+No dependencies. Node 22+ (global `fetch`, `--env-file-if-exists`).
+
+## What it does
+
+1. Runs a fixed 12-query matrix against `google_jobs`, `indeed_jobs`, `linkedin_jobs`, and `ziprecruiter_jobs`.
+2. Saves every raw response, so the snapshot can be re-analyzed without spending requests.
+3. Normalizes titles, employers, locations, remote signals, pay, and licensure signals.
+4. Deduplicates with a strict key and a fuzzy second pass.
+5. Optionally compares the four-API census with a Jobboardly board export (all states, import vs direct, publish lag).
+
+The published 2026-12-05 snapshot is in [`results/`](results/): 2,271 rows, 484 strict remote postings, 746 broad after fuzzy merge.
+
+## Quickstart
+
+```sh
+git clone <this repo> remote-nursing-job-census
+cd remote-nursing-job-census
+node --version   # 22+
+
+npm test         # offline: parser/dedupe/analyzer + mocked collector
+npm run demo     # offline: fixture data -> demo-report.md
+npm run plan     # offline: request count and cost estimate
+```
+
+Live run:
+
+```sh
+cp .env.example .env
+# edit .env and set SEARCHAPI_API_KEY
+npm run census
+npm run analyze
+```
+
+Optional board comparison:
+
+```sh
+# edit .env and set JOBBOARDLY_API_KEY
+npm run board
+npm run compare
+```
+
+The public board feed needs no key:
+
+```sh
+npm run board:public
+```
+
+## Scripts
+
+| command | what it does |
+|---|---|
+| `npm test` | offline tests (16 analyzer tests + mocked collector e2e) |
+| `npm run demo` | fixture-only report; no keys, no network |
+| `npm run plan` | request plan and cost estimate |
+| `npm run census` | live four-API sweep into `.data/` |
+| `npm run analyze` | normalize, dedupe, write `.data/report.{json,md}` |
+| `npm run board` | Jobboardly Management API export (all states) |
+| `npm run board:public` | Nurse Remotely public `/jobs.json` feed |
+| `npm run compare` | standalone board-vs-APIs comparison |
+
+## Layout
+
+```
+queries.mjs            fixed query matrix + engine caps
+census.mjs             collector (pagination, retries, resume, manifest)
+lib.mjs                API client, date/location/money/remote/key helpers
+analyze.mjs            normalizers, dedupe, metrics, markdown report
+demo.mjs               offline fixture pipeline
+fetch-board.mjs        one request to the public board feed
+fetch-jobboardly.mjs   paginated Jobboardly Management API export
+compare-jobboardly.mjs standalone board-vs-APIs comparison
+fixtures/              documented SearchApi response shapes
+results/               published snapshot report (JSON + Markdown)
+docs/                  method notes and article notes
+```
+
+## Cost
+
+Default plan: 120 SearchApi requests (~$0.48 at $4/1,000), before early pagination stops. SearchApi bills only HTTP 200 responses; per-plan limit is 20% of monthly credits per hour. The Jobboardly API is 20 pages for 991 jobs and does not consume SearchApi credits.
+
+## Docs
+
+- [`docs/METHOD.md`](docs/METHOD.md) — definitions, window, dedupe, pay normalization, biases.
+- [`docs/FINDINGS.md`](docs/FINDINGS.md) — the numbers and the claims that survive scrutiny.
+- [`docs/ARTICLE-NOTES.md`](docs/ARTICLE-NOTES.md) — outline for the technical post.
+
+## Scope
+
+US, English, four SearchApi engines, one snapshot day, seven-day posting window. Not a census of the whole market.
+
+## License
+
+MIT. See [`LICENSE`](LICENSE).

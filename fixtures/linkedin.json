@@ -1,0 +1,21 @@
+{
+  "search_metadata": { "id": "s3", "status": "Success", "created_at": "2026-12-05T12:02:00Z" },
+  "search_parameters": { "engine": "linkedin_jobs", "q": "remote registered nurse", "location": "United States" },
+  "search_information": { "total_results": 11000, "is_total_results_approximate": true },
+  "jobs": [
+    {
+      "position": 1,
+      "job_id": "li-job-1",
+      "title": "Remote RN Case Manager",
+      "company_name": "Novant Health",
+      "company_link": "https://www.linkedin.com/company/novant-health",
+      "location": "Charlotte, NC",
+      "benefits": "Be an early applicant",
+      "date": "2026-12-04",
+      "posted_at": "1 day ago",
+      "link": "https://www.linkedin.com/jobs/view/li-job-1",
+      "thumbnail": "https://media.licdn.com/logo.png"
+    }
+  ],
+  "pagination": { "current": 1, "next": 2 }
+}

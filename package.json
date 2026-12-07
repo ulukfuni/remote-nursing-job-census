@@ -1,0 +1,21 @@
+{
+  "name": "remote-nursing-job-census",
+  "version": "1.0.0",
+  "private": false,
+  "type": "module",
+  "description": "A reproducible remote-nursing job census across four SearchApi job engines, with an optional Jobboardly board comparison.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.9"
+  },
+  "scripts": {
+    "test": "node test.mjs && node test-collector.mjs",
+    "plan": "node census.mjs --plan",
+    "demo": "node demo.mjs",
+    "census": "node --env-file-if-exists=.env census.mjs --out .data",
+    "analyze": "node analyze.mjs .data",
+    "board": "node --env-file-if-exists=.env fetch-jobboardly.mjs",
+    "board:public": "node fetch-board.mjs",
+    "compare": "node compare-jobboardly.mjs"
+  }
+}

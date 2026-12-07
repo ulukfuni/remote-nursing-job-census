@@ -1,0 +1,32 @@
+{
+  "search_metadata": { "id": "s2", "status": "Success", "created_at": "2026-12-05T12:01:00Z" },
+  "search_parameters": { "engine": "indeed_jobs", "q": "remote registered nurse", "location": "United States", "gl": "us" },
+  "search_information": { "query_displayed": "remote registered nurse", "page": 1, "total_results": 3387 },
+  "jobs": [
+    {
+      "position": 1,
+      "job_id": "i-job-1",
+      "title": "Telehealth Registered Nurse",
+      "company_name": "Included Health",
+      "company_link": "https://www.indeed.com/cmp/Included-Health",
+      "company_rating": 4.1,
+      "company_reviews": 812,
+      "location": "Remote in Charlotte, NC",
+      "city": "Charlotte",
+      "state": "NC",
+      "country": "US",
+      "is_remote": true,
+      "is_hybrid": false,
+      "job_types": ["Full-time"],
+      "benefits": ["Health insurance", "Paid time off"],
+      "salary": { "min": 42, "max": 50, "period": "hourly", "currency": "USD", "text": "$42.00 - $50.00 an hour" },
+      "date": "2026-12-03",
+      "posted_at": "2 days ago",
+      "description": "Provide virtual primary care triage by phone and video.",
+      "apply_link": "https://www.indeed.com/applystart?jk=i-job-1",
+      "link": "https://www.indeed.com/viewjob?jk=i-job-1",
+      "is_sponsored": false,
+      "is_easy_apply": true
+    }
+  ]
+}

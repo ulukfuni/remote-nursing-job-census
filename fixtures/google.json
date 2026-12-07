@@ -1,0 +1,35 @@
+{
+  "search_metadata": { "id": "s1", "status": "Success", "created_at": "2026-12-05T12:00:00Z" },
+  "search_parameters": { "engine": "google_jobs", "q": "remote registered nurse" },
+  "search_information": { "query_displayed": "remote registered nurse", "total_results": 1200 },
+  "jobs": [
+    {
+      "position": 1,
+      "title": "Remote Utilization Review RN",
+      "company_name": "Novant Health, Inc.",
+      "location": "Charlotte, NC",
+      "via": "via Novant Careers",
+      "description": "Fully remote telehealth utilization review role. Active NC RN license required.",
+      "job_highlights": [{ "title": "Qualifications", "items": ["Active RN license", "3 years acute care"] }],
+      "extensions": ["2 days ago", "Full-time"],
+      "detected_extensions": { "posted_at": "2 days ago", "schedule": "Full-time", "work_from_home": true, "salary": "$80,000 - $95,000 a year" },
+      "apply_link": "https://careers.novanthealth.org/job/123?utm_source=google_jobs_apply",
+      "apply_links": [{ "link": "https://careers.novanthealth.org/job/123", "source": "Novant Careers" }],
+      "sharing_link": "https://www.google.com/search?ibp=htl;jobs&q=remote+registered+nurse",
+      "job_id": "g-job-1",
+      "thumbnail": "https://example.com/logo.png"
+    },
+    {
+      "position": 2,
+      "title": "Registered Nurse - Med Surg",
+      "company_name": "Atrium Health",
+      "location": "Charlotte, NC",
+      "via": "via Atrium Careers",
+      "description": "On-site only. Night shift.",
+      "detected_extensions": { "posted_at": "5 days ago", "schedule": "Full-time", "work_from_home": false },
+      "apply_link": "https://jobs.atriumhealth.org/job/999",
+      "job_id": "g-job-2"
+    }
+  ],
+  "pagination": { "next_page_token": "token-2" }
+}
