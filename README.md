@@ -67,6 +67,7 @@ npm run board:public
 | `npm run board` | Jobboardly Management API export (all states) |
 | `npm run board:public` | Nurse Remotely public `/jobs.json` feed |
 | `npm run compare` | standalone board-vs-APIs comparison |
+| `npm run explorer` | Vite static explorer (strict/broad toggle, filters) |
 
 ## Layout
 
@@ -81,6 +82,7 @@ fetch-jobboardly.mjs   paginated Jobboardly Management API export
 compare-jobboardly.mjs standalone board-vs-APIs comparison
 verify-snapshot.mjs    headline count verifier (results/ + optional data/ snapshot)
 fixtures/              documented SearchApi response shapes + board fixtures
+web/                   Vite static explorer (own package.json, committed snapshot copy)
 results/               published snapshot report (JSON + Markdown)
 docs/                  method notes and article notes
 ```

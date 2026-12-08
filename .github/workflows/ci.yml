@@ -28,3 +28,8 @@ jobs:
         run: npm run demo
       - name: Request plan
         run: npm run plan
+      - name: Explorer build and test
+        run: |
+          npm --prefix web ci
+          npm --prefix web test
+          npm --prefix web run build

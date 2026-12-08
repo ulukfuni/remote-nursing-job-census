@@ -18,6 +18,9 @@
     "board": "node --env-file-if-exists=.env fetch-jobboardly.mjs",
     "board:public": "node fetch-board.mjs",
     "compare": "node compare-jobboardly.mjs",
-    "verify": "node verify-snapshot.mjs"
+    "verify": "node verify-snapshot.mjs",
+    "explorer": "npm --prefix web run dev",
+    "explorer:build": "npm --prefix web run build",
+    "explorer:test": "npm --prefix web test"
   }
 }

@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Remote nursing job census — snapshot explorer</title>
+  <meta name="description" content="Explore the 2026-12-05 remote nursing job census: 484 strict remote postings across four job engines, plus a first-party board comparison." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,SOFT,WONK@9..144,25,0..1&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <header class="masthead">
+    <div class="masthead-inner">
+      <p class="kicker">Nurse Remotely · Census desk</p>
+      <h1>Remote nursing job census</h1>
+      <p class="standfirst">One snapshot day, four job engines, a seven-day posting window — rendered from the committed snapshot, no live requests.</p>
+      <div class="stamp-row">
+        <span class="stamp" id="stamp-date">SNAPSHOT 2026-12-05</span>
+        <span class="stamp ghost">7-DAY WINDOW</span>
+        <span class="stamp ghost">US · ENGLISH</span>
+      </div>
+      <div class="mode-toggle" role="group" aria-label="Universe">
+        <button type="button" id="mode-strict" class="chip active" aria-pressed="true">Strict remote · <b id="count-strict">484</b></button>
+        <button type="button" id="mode-broad" class="chip" aria-pressed="false">Broad + fuzzy · <b id="count-broad">746</b></button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="lede-stats" aria-label="Headline counts">
+      <div class="stat"><span class="stat-n" id="stat-jobs">—</span><span class="stat-l">unique postings</span></div>
+      <div class="stat"><span class="stat-n" id="stat-rows">—</span><span class="stat-l">remote rows</span></div>
+      <div class="stat"><span class="stat-n" id="stat-sources">—</span><span class="stat-l">engines reporting</span></div>
+      <div class="stat"><span class="stat-n" id="stat-pay">—</span><span class="stat-l">median disclosed pay</span></div>
+    </section>
+
+    <p class="caveat" id="universe-note"></p>
+
+    <section aria-labelledby="h-fresh">
+      <h2 id="h-fresh">Freshness is the biggest difference</h2>
+      <p class="sec-dek">Two of the four APIs return mostly stale inventory when you cannot filter by date.</p>
+      <div class="table-wrap"><table id="tbl-fresh">
+        <thead><tr><th scope="col">Source</th><th scope="col">Rows</th><th scope="col">In window</th><th scope="col">Undated</th><th scope="col">Older</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+    </section>
+
+    <section aria-labelledby="h-coverage">
+      <h2 id="h-coverage">Source coverage</h2>
+      <p class="sec-dek">“Remote” is four different data models. LinkedIn contributes the most rows and the least certainty.</p>
+      <div class="table-wrap"><table id="tbl-coverage">
+        <thead><tr><th scope="col">Source</th><th scope="col">Rows</th><th scope="col">Remote</th><th scope="col">Jobs</th><th scope="col">Source-unique</th><th scope="col">Pay disclosed</th><th scope="col">Median</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+      <h3>Overlap</h3>
+      <div class="table-wrap"><table id="tbl-overlap">
+        <thead><tr><th scope="col">Pair</th><th scope="col">Shared jobs</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+    </section>
+
+    <section aria-labelledby="h-where">
+      <h2 id="h-where">Where the jobs are</h2>
+      <div class="two-col">
+        <div>
+          <h3>Top states <label class="filter">Filter <input id="q-state" type="search" placeholder="e.g. TX" autocomplete="off" /></label></h3>
+          <ol class="bars" id="list-states"></ol>
+        </div>
+        <div>
+          <h3>Top employers <label class="filter">Filter <input id="q-employer" type="search" placeholder="e.g. Optum" autocomplete="off" /></label></h3>
+          <ol class="bars" id="list-employers"></ol>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="h-board">
+      <h2 id="h-board">First-party board check</h2>
+      <p class="sec-dek">The admin export is the source of truth. Board jobs are a coverage check, not part of the four-API count.</p>
+      <div class="board-grid" id="board-grid"></div>
+      <h3>Board jobs not surfaced by the APIs</h3>
+      <ul class="unmatched" id="list-unmatched"></ul>
+    </section>
+
+    <section aria-labelledby="h-detail">
+      <h2 id="h-detail">Pay, licensure, fine print</h2>
+      <div class="two-col">
+        <div>
+          <h3>Licensure signals</h3>
+          <ul class="facts" id="list-licence"></ul>
+          <h3>Employment mix</h3>
+          <ul class="facts" id="list-employment"></ul>
+        </div>
+        <div>
+          <h3>Requests</h3>
+          <ul class="facts" id="list-requests"></ul>
+          <h3>Detail sample</h3>
+          <ul class="facts" id="list-details"></ul>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="h-caveats">
+      <h2 id="h-caveats">What this is not</h2>
+      <ul class="caveats">
+        <li>Not a census of the market — a snapshot of four engines on one day.</li>
+        <li>“$85k” is the median of <em>disclosed</em> postings, not the market.</li>
+        <li>LinkedIn list rows carry no description, so they cannot contribute licence or pay signals.</li>
+        <li>Strict deduplication collapses same-unit roles; treat counts as a lower bound.</li>
+      </ul>
+      <p class="method-link">Method: <a href="https://github.com/ulukfuni/remote-nursing-job-census/blob/main/docs/METHOD.md">docs/METHOD.md</a> · Findings: <a href="https://github.com/ulukfuni/remote-nursing-job-census/blob/main/docs/FINDINGS.md">docs/FINDINGS.md</a></p>
+    </section>
+  </main>
+
+  <footer>
+    <p>Rendered client-side from <code>data/snapshot-2026-12-05.json</code>. Counts must match <code>npm run verify</code> (484 strict · 746 broad · 40 RN · 15/25).</p>
+  </footer>
+
+  <p class="load-error" id="load-error" hidden>Could not load <code>data/snapshot-2026-12-05.json</code>. Run <code>npm run sync-data</code> in <code>web/</code>, then rebuild.</p>
+  <noscript><p class="load-error">This explorer needs JavaScript to render the snapshot tables.</p></noscript>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

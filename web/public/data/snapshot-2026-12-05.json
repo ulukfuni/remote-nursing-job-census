@@ -1,0 +1,923 @@
+{
+  "strict": {
+    "snapshot": "2026-12-05T18:32:52.000Z",
+    "window": {
+      "days": 7,
+      "cutoff": "2026-11-28T18:32:52.000Z",
+      "undated": 143,
+      "older_excluded": 526
+    },
+    "mode": "strict",
+    "requests": {
+      "pages": 119,
+      "details": 150,
+      "total": 269
+    },
+    "totals": {
+      "rows": 1602,
+      "undated": 143,
+      "older_excluded": 526,
+      "remote_rows": 869,
+      "likely_rows": 485,
+      "inclusive_rows": 1354,
+      "unique_jobs": 1465,
+      "remote_jobs": 484,
+      "inclusive_jobs": 762,
+      "clusters_by_source_count": {
+        "1": 464,
+        "2": 20
+      },
+      "source_unique": {
+        "google_jobs": 58,
+        "indeed_jobs": 41,
+        "linkedin_jobs": 105,
+        "ziprecruiter_jobs": 260
+      },
+      "salary_disclosed": 449,
+      "salary_disclosure_pct": 52,
+      "median_annual_usd": 85000
+    },
+    "freshness": {
+      "google_jobs": {
+        "total": 325,
+        "in_window": 79,
+        "undated": 143,
+        "older": 103
+      },
+      "indeed_jobs": {
+        "total": 486,
+        "in_window": 113,
+        "undated": 0,
+        "older": 373
+      },
+      "linkedin_jobs": {
+        "total": 960,
+        "in_window": 958,
+        "undated": 0,
+        "older": 2
+      },
+      "ziprecruiter_jobs": {
+        "total": 500,
+        "in_window": 452,
+        "undated": 0,
+        "older": 48
+      }
+    },
+    "per_source": {
+      "google_jobs": {
+        "rows": 79,
+        "unique_ids": 79,
+        "duplicate_rows": 0,
+        "remote_rows": 70,
+        "likely_rows": 3,
+        "inclusive_rows": 73,
+        "remote_clusters": 59,
+        "salary_disclosed": 38,
+        "salary_disclosure_pct": 54,
+        "median_annual_usd": 84450
+      },
+      "indeed_jobs": {
+        "rows": 113,
+        "unique_ids": 86,
+        "duplicate_rows": 27,
+        "remote_rows": 69,
+        "likely_rows": 25,
+        "inclusive_rows": 94,
+        "remote_clusters": 45,
+        "salary_disclosed": 67,
+        "salary_disclosure_pct": 97,
+        "median_annual_usd": 88400
+      },
+      "linkedin_jobs": {
+        "rows": 958,
+        "unique_ids": 589,
+        "duplicate_rows": 369,
+        "remote_rows": 278,
+        "likely_rows": 457,
+        "inclusive_rows": 735,
+        "remote_clusters": 122,
+        "salary_disclosed": 0,
+        "salary_disclosure_pct": 0,
+        "median_annual_usd": null
+      },
+      "ziprecruiter_jobs": {
+        "rows": 452,
+        "unique_ids": 279,
+        "duplicate_rows": 173,
+        "remote_rows": 452,
+        "likely_rows": 0,
+        "inclusive_rows": 452,
+        "remote_clusters": 278,
+        "salary_disclosed": 344,
+        "salary_disclosure_pct": 76,
+        "median_annual_usd": 85000
+      }
+    },
+    "broad": {
+      "rows": 1354,
+      "jobs": 762,
+      "fuzzy_jobs": 746,
+      "source_unique": {
+        "google_jobs": 61,
+        "indeed_jobs": 62,
+        "linkedin_jobs": 357,
+        "ziprecruiter_jobs": 252
+      },
+      "source_clusters": {
+        "google_jobs": 62,
+        "indeed_jobs": 68,
+        "linkedin_jobs": 385,
+        "ziprecruiter_jobs": 278
+      },
+      "overlap": {
+        "google_jobs+indeed_jobs": 1,
+        "google_jobs+linkedin_jobs": 0,
+        "google_jobs+ziprecruiter_jobs": 0,
+        "indeed_jobs+linkedin_jobs": 4,
+        "indeed_jobs+ziprecruiter_jobs": 2,
+        "linkedin_jobs+ziprecruiter_jobs": 25
+      },
+      "by_source_count": {
+        "1": 732,
+        "2": 29,
+        "3": 1
+      }
+    },
+    "overlap": {
+      "google_jobs+indeed_jobs": 1,
+      "google_jobs+linkedin_jobs": 0,
+      "google_jobs+ziprecruiter_jobs": 0,
+      "indeed_jobs+linkedin_jobs": 1,
+      "indeed_jobs+ziprecruiter_jobs": 2,
+      "linkedin_jobs+ziprecruiter_jobs": 16
+    },
+    "states": {
+      "CO": 8,
+      "OR": 10,
+      "MI": 6,
+      "FL": 20,
+      "TX": 30,
+      "IL": 19,
+      "NY": 19,
+      "PR": 1,
+      "AR": 3,
+      "CA": 22,
+      "OK": 4,
+      "SC": 6,
+      "OH": 8,
+      "VA": 17,
+      "CT": 6,
+      "MN": 10,
+      "MA": 6,
+      "AZ": 12,
+      "MD": 9,
+      "NJ": 11,
+      "MO": 6,
+      "WA": 15,
+      "TN": 10,
+      "WI": 6,
+      "RI": 4,
+      "IA": 4,
+      "LA": 3,
+      "KY": 3,
+      "NE": 7,
+      "NC": 13,
+      "MS": 1,
+      "IN": 6,
+      "GA": 3,
+      "UT": 4,
+      "DE": 1,
+      "NV": 4,
+      "PA": 9,
+      "WV": 2,
+      "MT": 1,
+      "HI": 1,
+      "DC": 1,
+      "ME": 1,
+      "NM": 1,
+      "SD": 1,
+      "ID": 1
+    },
+    "top_employers": [
+      [
+        "Optum",
+        11
+      ],
+      [
+        "CVS Health",
+        8
+      ],
+      [
+        "Veterans Health Administration",
+        7
+      ],
+      [
+        "UnitedHealth Group",
+        6
+      ],
+      [
+        "Allara",
+        6
+      ],
+      [
+        "IntellaTriage",
+        5
+      ],
+      [
+        "Vivo Care",
+        5
+      ],
+      [
+        "Health Care Service Corporation",
+        5
+      ],
+      [
+        "Jobgether",
+        4
+      ],
+      [
+        "Guidehealth",
+        4
+      ],
+      [
+        "Ochsner Health",
+        4
+      ],
+      [
+        "Humana",
+        3
+      ],
+      [
+        "Centene",
+        3
+      ],
+      [
+        "The US Oncology Network",
+        3
+      ],
+      [
+        "Cityblock Health",
+        3
+      ],
+      [
+        "EmblemHealth",
+        3
+      ],
+      [
+        "HCA Healthcare",
+        3
+      ],
+      [
+        "UnitedHealthcare",
+        3
+      ],
+      [
+        "Gainwell Technologies",
+        3
+      ],
+      [
+        "Kaiser Permanente",
+        3
+      ]
+    ],
+    "per_query": [
+      {
+        "query": "remote registered nurse",
+        "slug": "remote-registered-nurse",
+        "clusters": 102,
+        "new_clusters": 102
+      },
+      {
+        "query": "remote RN",
+        "slug": "remote-rn",
+        "clusters": 103,
+        "new_clusters": 17
+      },
+      {
+        "query": "telehealth nurse",
+        "slug": "telehealth-nurse",
+        "clusters": 108,
+        "new_clusters": 79
+      },
+      {
+        "query": "telenursing",
+        "slug": "telenursing",
+        "clusters": 33,
+        "new_clusters": 19
+      },
+      {
+        "query": "utilization review nurse",
+        "slug": "utilization-review-nurse",
+        "clusters": 46,
+        "new_clusters": 38
+      },
+      {
+        "query": "RN case manager remote",
+        "slug": "rn-case-manager-remote",
+        "clusters": 90,
+        "new_clusters": 43
+      },
+      {
+        "query": "nurse triage remote",
+        "slug": "nurse-triage-remote",
+        "clusters": 73,
+        "new_clusters": 22
+      },
+      {
+        "query": "prior authorization nurse",
+        "slug": "prior-authorization-nurse",
+        "clusters": 66,
+        "new_clusters": 42
+      },
+      {
+        "query": "clinical documentation specialist RN",
+        "slug": "cdi-specialist-rn",
+        "clusters": 42,
+        "new_clusters": 36
+      },
+      {
+        "query": "nurse informatics remote",
+        "slug": "nurse-informatics-remote",
+        "clusters": 67,
+        "new_clusters": 48
+      },
+      {
+        "query": "remote nurse educator",
+        "slug": "remote-nurse-educator",
+        "clusters": 41,
+        "new_clusters": 18
+      },
+      {
+        "query": "home health RN remote",
+        "slug": "home-health-rn-remote",
+        "clusters": 73,
+        "new_clusters": 20
+      }
+    ],
+    "mode_breakdown": {
+      "hybrid": 12,
+      "unknown": 236,
+      "remote": 869,
+      "likely_remote": 485
+    },
+    "licensure": {
+      "rows_with_signal": 59,
+      "rows_with_signal_pct": 7,
+      "rows_with_description": 591,
+      "signal_pct_of_described": 10,
+      "compact_mentions": 54,
+      "states": {
+        "IL": 1,
+        "AZ": 1,
+        "MI": 3
+      }
+    },
+    "employment": {
+      "full-time": 481,
+      "part-time": 47,
+      "unspecified": 289,
+      "contract": 30,
+      "per diem": 22
+    },
+    "query_source_breakdown": {
+      "google_jobs:hybrid": 1,
+      "google_jobs:unknown": 5,
+      "google_jobs:remote": 70,
+      "google_jobs:likely_remote": 3,
+      "indeed_jobs:unknown": 11,
+      "indeed_jobs:remote": 69,
+      "indeed_jobs:hybrid": 8,
+      "indeed_jobs:likely_remote": 25,
+      "linkedin_jobs:unknown": 220,
+      "linkedin_jobs:remote": 278,
+      "linkedin_jobs:likely_remote": 457,
+      "linkedin_jobs:hybrid": 3,
+      "ziprecruiter_jobs:remote": 452
+    }
+  },
+  "loose": {
+    "snapshot": "2026-12-05T18:32:52.000Z",
+    "window": {
+      "days": 7,
+      "cutoff": "2026-11-28T18:32:52.000Z",
+      "undated": 143,
+      "older_excluded": 526
+    },
+    "mode": "loose",
+    "requests": {
+      "pages": 119,
+      "details": 150,
+      "total": 269
+    },
+    "totals": {
+      "rows": 1602,
+      "undated": 143,
+      "older_excluded": 526,
+      "remote_rows": 869,
+      "likely_rows": 485,
+      "inclusive_rows": 1354,
+      "unique_jobs": 1396,
+      "remote_jobs": 467,
+      "inclusive_jobs": 737,
+      "clusters_by_source_count": {
+        "1": 443,
+        "2": 23,
+        "3": 1
+      },
+      "source_unique": {
+        "google_jobs": 58,
+        "indeed_jobs": 41,
+        "linkedin_jobs": 98,
+        "ziprecruiter_jobs": 246
+      },
+      "salary_disclosed": 449,
+      "salary_disclosure_pct": 52,
+      "median_annual_usd": 85000
+    },
+    "freshness": {
+      "google_jobs": {
+        "total": 325,
+        "in_window": 79,
+        "undated": 143,
+        "older": 103
+      },
+      "indeed_jobs": {
+        "total": 486,
+        "in_window": 113,
+        "undated": 0,
+        "older": 373
+      },
+      "linkedin_jobs": {
+        "total": 960,
+        "in_window": 958,
+        "undated": 0,
+        "older": 2
+      },
+      "ziprecruiter_jobs": {
+        "total": 500,
+        "in_window": 452,
+        "undated": 0,
+        "older": 48
+      }
+    },
+    "per_source": {
+      "google_jobs": {
+        "rows": 79,
+        "unique_ids": 79,
+        "duplicate_rows": 0,
+        "remote_rows": 70,
+        "likely_rows": 3,
+        "inclusive_rows": 73,
+        "remote_clusters": 59,
+        "salary_disclosed": 38,
+        "salary_disclosure_pct": 54,
+        "median_annual_usd": 84450
+      },
+      "indeed_jobs": {
+        "rows": 113,
+        "unique_ids": 86,
+        "duplicate_rows": 27,
+        "remote_rows": 69,
+        "likely_rows": 25,
+        "inclusive_rows": 94,
+        "remote_clusters": 45,
+        "salary_disclosed": 67,
+        "salary_disclosure_pct": 97,
+        "median_annual_usd": 88400
+      },
+      "linkedin_jobs": {
+        "rows": 958,
+        "unique_ids": 589,
+        "duplicate_rows": 369,
+        "remote_rows": 278,
+        "likely_rows": 457,
+        "inclusive_rows": 735,
+        "remote_clusters": 119,
+        "salary_disclosed": 0,
+        "salary_disclosure_pct": 0,
+        "median_annual_usd": null
+      },
+      "ziprecruiter_jobs": {
+        "rows": 452,
+        "unique_ids": 279,
+        "duplicate_rows": 173,
+        "remote_rows": 452,
+        "likely_rows": 0,
+        "inclusive_rows": 452,
+        "remote_clusters": 269,
+        "salary_disclosed": 344,
+        "salary_disclosure_pct": 76,
+        "median_annual_usd": 85000
+      }
+    },
+    "broad": {
+      "rows": 1354,
+      "jobs": 737,
+      "fuzzy_jobs": 746,
+      "source_unique": {
+        "google_jobs": 61,
+        "indeed_jobs": 61,
+        "linkedin_jobs": 342,
+        "ziprecruiter_jobs": 235
+      },
+      "source_clusters": {
+        "google_jobs": 62,
+        "indeed_jobs": 68,
+        "linkedin_jobs": 378,
+        "ziprecruiter_jobs": 269
+      },
+      "overlap": {
+        "google_jobs+indeed_jobs": 1,
+        "google_jobs+linkedin_jobs": 0,
+        "google_jobs+ziprecruiter_jobs": 0,
+        "indeed_jobs+linkedin_jobs": 5,
+        "indeed_jobs+ziprecruiter_jobs": 3,
+        "linkedin_jobs+ziprecruiter_jobs": 33
+      },
+      "by_source_count": {
+        "1": 699,
+        "2": 36,
+        "3": 2
+      }
+    },
+    "overlap": {
+      "google_jobs+indeed_jobs": 1,
+      "google_jobs+linkedin_jobs": 0,
+      "google_jobs+ziprecruiter_jobs": 0,
+      "indeed_jobs+linkedin_jobs": 1,
+      "indeed_jobs+ziprecruiter_jobs": 3,
+      "linkedin_jobs+ziprecruiter_jobs": 21
+    },
+    "states": {
+      "CO": 8,
+      "OR": 10,
+      "MI": 6,
+      "FL": 20,
+      "TX": 27,
+      "IL": 17,
+      "NY": 18,
+      "PR": 1,
+      "AR": 3,
+      "CA": 21,
+      "OK": 4,
+      "SC": 6,
+      "OH": 7,
+      "VA": 16,
+      "CT": 6,
+      "MN": 10,
+      "MA": 6,
+      "AZ": 12,
+      "MD": 8,
+      "NJ": 11,
+      "MO": 6,
+      "WA": 15,
+      "TN": 10,
+      "WI": 5,
+      "RI": 3,
+      "IA": 4,
+      "LA": 3,
+      "KY": 3,
+      "NE": 5,
+      "NC": 13,
+      "MS": 1,
+      "IN": 6,
+      "GA": 3,
+      "UT": 4,
+      "DE": 1,
+      "NV": 4,
+      "PA": 8,
+      "WV": 2,
+      "MT": 1,
+      "HI": 1,
+      "DC": 1,
+      "ME": 1,
+      "NM": 1,
+      "SD": 1,
+      "ID": 1
+    },
+    "top_employers": [
+      [
+        "Optum",
+        11
+      ],
+      [
+        "CVS Health",
+        8
+      ],
+      [
+        "Allara",
+        6
+      ],
+      [
+        "Veterans Health Administration",
+        5
+      ],
+      [
+        "IntellaTriage",
+        5
+      ],
+      [
+        "Vivo Care",
+        5
+      ],
+      [
+        "Health Care Service Corporation",
+        5
+      ],
+      [
+        "UnitedHealth Group",
+        4
+      ],
+      [
+        "Jobgether",
+        4
+      ],
+      [
+        "Ochsner Health",
+        4
+      ],
+      [
+        "Humana",
+        3
+      ],
+      [
+        "Guidehealth",
+        3
+      ],
+      [
+        "Centene",
+        3
+      ],
+      [
+        "The US Oncology Network",
+        3
+      ],
+      [
+        "Cityblock Health",
+        3
+      ],
+      [
+        "EmblemHealth",
+        3
+      ],
+      [
+        "HCA Healthcare",
+        3
+      ],
+      [
+        "UnitedHealthcare",
+        3
+      ],
+      [
+        "Gainwell Technologies",
+        3
+      ],
+      [
+        "Kaiser Permanente",
+        3
+      ]
+    ],
+    "per_query": [
+      {
+        "query": "remote registered nurse",
+        "slug": "remote-registered-nurse",
+        "clusters": 100,
+        "new_clusters": 100
+      },
+      {
+        "query": "remote RN",
+        "slug": "remote-rn",
+        "clusters": 100,
+        "new_clusters": 16
+      },
+      {
+        "query": "telehealth nurse",
+        "slug": "telehealth-nurse",
+        "clusters": 103,
+        "new_clusters": 74
+      },
+      {
+        "query": "telenursing",
+        "slug": "telenursing",
+        "clusters": 32,
+        "new_clusters": 19
+      },
+      {
+        "query": "utilization review nurse",
+        "slug": "utilization-review-nurse",
+        "clusters": 45,
+        "new_clusters": 37
+      },
+      {
+        "query": "RN case manager remote",
+        "slug": "rn-case-manager-remote",
+        "clusters": 87,
+        "new_clusters": 42
+      },
+      {
+        "query": "nurse triage remote",
+        "slug": "nurse-triage-remote",
+        "clusters": 70,
+        "new_clusters": 22
+      },
+      {
+        "query": "prior authorization nurse",
+        "slug": "prior-authorization-nurse",
+        "clusters": 65,
+        "new_clusters": 40
+      },
+      {
+        "query": "clinical documentation specialist RN",
+        "slug": "cdi-specialist-rn",
+        "clusters": 42,
+        "new_clusters": 36
+      },
+      {
+        "query": "nurse informatics remote",
+        "slug": "nurse-informatics-remote",
+        "clusters": 65,
+        "new_clusters": 46
+      },
+      {
+        "query": "remote nurse educator",
+        "slug": "remote-nurse-educator",
+        "clusters": 41,
+        "new_clusters": 17
+      },
+      {
+        "query": "home health RN remote",
+        "slug": "home-health-rn-remote",
+        "clusters": 68,
+        "new_clusters": 18
+      }
+    ],
+    "mode_breakdown": {
+      "hybrid": 12,
+      "unknown": 236,
+      "remote": 869,
+      "likely_remote": 485
+    },
+    "licensure": {
+      "rows_with_signal": 59,
+      "rows_with_signal_pct": 7,
+      "rows_with_description": 591,
+      "signal_pct_of_described": 10,
+      "compact_mentions": 54,
+      "states": {
+        "IL": 1,
+        "AZ": 1,
+        "MI": 3
+      }
+    },
+    "employment": {
+      "full-time": 481,
+      "part-time": 47,
+      "unspecified": 289,
+      "contract": 30,
+      "per diem": 22
+    },
+    "query_source_breakdown": {
+      "google_jobs:hybrid": 1,
+      "google_jobs:unknown": 5,
+      "google_jobs:remote": 70,
+      "google_jobs:likely_remote": 3,
+      "indeed_jobs:unknown": 11,
+      "indeed_jobs:remote": 69,
+      "indeed_jobs:hybrid": 8,
+      "indeed_jobs:likely_remote": 25,
+      "linkedin_jobs:unknown": 220,
+      "linkedin_jobs:remote": 278,
+      "linkedin_jobs:likely_remote": 457,
+      "linkedin_jobs:hybrid": 3,
+      "ziprecruiter_jobs:remote": 452
+    }
+  },
+  "details": {
+    "linkedin": {
+      "sampled": 50,
+      "salary_disclosed": 12,
+      "salary_disclosure_pct": 24,
+      "median_annual_usd": 72730,
+      "applicants_reported": 24,
+      "applicants_median": 65,
+      "applicants_under_25": 22,
+      "applicants_over_200": 4,
+      "seniority": {
+        "Executive": 1,
+        "Associate": 3,
+        "Mid-Senior level": 2,
+        "Entry level": 4
+      }
+    },
+    "ziprecruiter": {
+      "sampled": 50,
+      "active": 49,
+      "inactive": 1,
+      "salary_disclosed": 38,
+      "salary_disclosure_pct": 76
+    },
+    "google_listing": {
+      "sampled": 50,
+      "with_ratings": 28,
+      "coverage_pct": 56,
+      "sources": {
+        "Indeed": 24,
+        "Glassdoor": 28,
+        "Comparably": 11,
+        "AmbitionBox": 3,
+        "Jobstore": 2,
+        "InHerSight": 3,
+        "Breakroom": 1,
+        "ZipRecruiter": 1,
+        "Payscale": 1
+      }
+    }
+  },
+  "first_party": {
+    "kind": "jobboardly",
+    "state_counts": {
+      "draft": 224,
+      "published": 748,
+      "pending": 19
+    },
+    "draft_pending": 243,
+    "imported": 61,
+    "direct": 0,
+    "created_in_window": 69,
+    "publish_lag_median": -2.5,
+    "feed_total": 991,
+    "active": 748,
+    "in_window": 61,
+    "rn_in_window": 40,
+    "np_in_window": 17,
+    "matched": 15,
+    "matched_pct": 38,
+    "matched_strict": 12,
+    "unmatched": 25,
+    "unmatched_pct": 63,
+    "by_source": {
+      "google_jobs": 8,
+      "indeed_jobs": 3,
+      "linkedin_jobs": 16,
+      "ziprecruiter_jobs": 15
+    },
+    "salary_disclosed": 21,
+    "salary_disclosure_pct": 53,
+    "median_annual_usd": 85428,
+    "top_categories": [
+      [
+        "General",
+        11
+      ],
+      [
+        "Utilization Management",
+        7
+      ],
+      [
+        "CDI (Clinical Documentation Integrity)",
+        6
+      ],
+      [
+        "Nurse Reviewer",
+        6
+      ],
+      [
+        "Case Management",
+        2
+      ],
+      [
+        "Utilization Review",
+        2
+      ],
+      [
+        "Nurse Navigator",
+        2
+      ],
+      [
+        "Nurse Consultant",
+        2
+      ],
+      [
+        "Tele Triage",
+        1
+      ]
+    ],
+    "unmatched_titles": [
+      "Nurse Navigator - ENT Clinic — University of Wisconsin Hospitals and Clinics Authority",
+      "Preoperative Evaluation/CPE Staff Nurse - Faulkner — Mass General Brigham",
+      "Nurse Navigator 1 - Site Disease - Full Time — University of Miami",
+      "Appeals Nurse Consultant - Behavioral Health (Remote) — CVS Health",
+      "Program Manager III - Utilization Management — Centene Management Company",
+      "Utilization Management Coordinator — HCSC",
+      "RN Clinical Documentation Specialist - Remote - Full Time — Ochsner Clinic Foundation",
+      "Initial Clinical Reviewer - Remote AZ — Blue Cross Blue Shield of Arizona",
+      "Clinical Review Nurse - Concurrent Review (RN) — Centene Management Company",
+      "Clinical Review Nurse - Concurrent Review — Centene Management Company",
+      "Behavioral Health Care Manager/Nurse Navigator - Kalkaska Medical Associates — Munson Healthcare",
+      "Registered Nurse - Main Virtual Nursing - Full Time - Nights — The Christ Hospital",
+      "Nurse Case Manager — Cencora",
+      "Behavioral Health Utilization Management Administration Coordinator — Humana",
+      "Clinical Review Nurse - Concurrent Review (RN) — Centene Management Company"
+    ]
+  }
+}

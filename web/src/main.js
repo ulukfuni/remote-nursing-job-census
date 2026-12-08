@@ -1,0 +1,259 @@
+// Static explorer: renders the committed snapshot. No keys, no network
+// beyond fetching the local JSON + fonts.
+const DATA_URL = 'data/snapshot-2026-12-05.json';
+const ENGINES = ['google_jobs', 'indeed_jobs', 'linkedin_jobs', 'ziprecruiter_jobs'];
+
+const $ = (id) => document.getElementById(id);
+const fmt = (n) => (n == null ? '—' : Number(n).toLocaleString('en-US'));
+const money = (n) => (n == null ? '—' : '$' + Number(n).toLocaleString('en-US'));
+
+let snapshot = null;
+let mode = 'strict'; // 'strict' | 'broad' (broad = loose section + fuzzy count)
+const section = () => (mode === 'strict' ? snapshot.strict : snapshot.loose);
+
+function setMode(next) {
+  mode = next;
+  for (const [id, m] of [['mode-strict', 'strict'], ['mode-broad', 'broad']]) {
+    const el = $(id);
+    const on = m === mode;
+    el.classList.toggle('active', on);
+    el.setAttribute('aria-pressed', String(on));
+  }
+  render();
+}
+
+function td(text) {
+  const el = document.createElement('td');
+  el.textContent = text;
+  return el;
+}
+
+function renderHeadline() {
+  const m = section();
+  const t = m.totals;
+  const jobs = mode === 'strict' ? t.remote_jobs : m.broad.fuzzy_jobs;
+  const rows = mode === 'strict' ? t.remote_rows : m.broad.rows;
+  $('stat-jobs').textContent = fmt(jobs);
+  $('stat-rows').textContent = fmt(rows);
+  $('stat-sources').textContent = String(
+    ENGINES.filter((e) => (m.per_source[e]?.remote_rows ?? 0) > 0).length
+  );
+  $('stat-pay').textContent = money(t.median_annual_usd);
+  $('count-strict').textContent = fmt(snapshot.strict.totals.remote_jobs);
+  $('count-broad').textContent = fmt(snapshot.loose.broad.fuzzy_jobs);
+  $('stamp-date').textContent = 'SNAPSHOT ' + String(m.snapshot).slice(0, 10);
+  $('universe-note').textContent =
+    mode === 'strict'
+      ? `Strict universe: normalized employer + title + state. ${fmt(t.remote_jobs)} clusters from ${fmt(t.remote_rows)} rows; query-implied LinkedIn rows excluded.`
+      : `Broad universe: strict rows plus query-implied LinkedIn rows, fuzzy-merged (title Jaccard ≥ 0.75, compatible location) to ${fmt(m.broad.fuzzy_jobs)} clusters. Treat as an upper bound.`;
+}
+
+function renderFreshness() {
+  const body = document.querySelector('#tbl-fresh tbody');
+  body.replaceChildren();
+  const f = section().freshness;
+  for (const e of ENGINES) {
+    const r = f[e];
+    const tr = document.createElement('tr');
+    const th = document.createElement('td');
+    th.scope = 'row';
+    const code = document.createElement('code');
+    code.textContent = e;
+    th.append(code);
+    tr.append(th, td(fmt(r.total)), td(fmt(r.in_window)), td(fmt(r.undated)), td(fmt(r.older)));
+    body.append(tr);
+  }
+}
+
+function renderCoverage() {
+  const m = section();
+  const body = document.querySelector('#tbl-coverage tbody');
+  body.replaceChildren();
+  for (const e of ENGINES) {
+    const s = m.per_source[e];
+    const jobs = mode === 'strict' ? s.remote_clusters : m.broad.source_clusters[e];
+    const uniq = mode === 'strict' ? m.totals.source_unique[e] : m.broad.source_unique[e];
+    const tr = document.createElement('tr');
+    const th = document.createElement('td');
+    th.scope = 'row';
+    const code = document.createElement('code');
+    code.textContent = e;
+    th.append(code);
+    tr.append(
+      th,
+      td(fmt(s.rows)),
+      td(fmt(s.remote_rows)),
+      td(fmt(jobs)),
+      td(fmt(uniq)),
+      td(s.salary_disclosure_pct + '%'),
+      td(money(s.median_annual_usd))
+    );
+    body.append(tr);
+  }
+  const over = mode === 'strict' ? m.overlap : m.broad.overlap;
+  const ob = document.querySelector('#tbl-overlap tbody');
+  ob.replaceChildren();
+  for (const [pair, n] of Object.entries(over)) {
+    const tr = document.createElement('tr');
+    const th = document.createElement('td');
+    th.scope = 'row';
+    th.textContent = pair;
+    tr.append(th, td(fmt(n)));
+    ob.append(tr);
+  }
+}
+
+function renderBars(listId, entries, query) {
+  const ol = $(listId);
+  ol.replaceChildren();
+  const q = query.trim().toLowerCase();
+  const max = Math.max(1, ...entries.map(([, n]) => n));
+  let shown = 0;
+  for (const [name, n] of entries) {
+    if (q && !name.toLowerCase().includes(q)) continue;
+    if (shown >= 15) break;
+    shown++;
+    const li = document.createElement('li');
+    const nm = document.createElement('span');
+    nm.className = 'name';
+    nm.textContent = name;
+    nm.title = name;
+    const num = document.createElement('span');
+    num.className = 'n';
+    num.textContent = fmt(n);
+    const bar = document.createElement('span');
+    bar.className = 'bar';
+    bar.style.setProperty('--w', Math.round((n / max) * 100) + '%');
+    li.append(nm, num, bar);
+    ol.append(li);
+  }
+  if (!shown) {
+    const li = document.createElement('li');
+    li.textContent = 'No matches.';
+    ol.append(li);
+  }
+}
+
+function renderGeo() {
+  const m = section();
+  renderBars(
+    'list-states',
+    Object.entries(m.states).sort((a, b) => b[1] - a[1]),
+    $('q-state').value
+  );
+  renderBars('list-employers', m.top_employers, $('q-employer').value);
+}
+
+function renderBoard() {
+  const fp = snapshot.first_party;
+  const grid = $('board-grid');
+  grid.replaceChildren();
+  if (!fp) {
+    grid.textContent = 'No board comparison in this snapshot.';
+    return;
+  }
+  const cells = [
+    [fp.rn_in_window, 'RN-type in window'],
+    [fp.matched + ` (${fp.matched_pct}%)`, 'matched by APIs'],
+    [fp.unmatched + ` (${fp.unmatched_pct}%)`, 'not surfaced'],
+    [money(fp.median_annual_usd), 'board median pay'],
+    [fp.publish_lag_median + ' days', 'median publish lag'],
+    [fp.imported + ' / ' + fp.direct, 'imported / direct']
+  ];
+  for (const [v, k] of cells) {
+    const div = document.createElement('div');
+    div.className = 'cell';
+    const vv = document.createElement('span');
+    vv.className = 'v';
+    vv.textContent = v ?? '—';
+    const kk = document.createElement('span');
+    kk.className = 'k';
+    kk.textContent = k;
+    div.append(vv, kk);
+    grid.append(div);
+  }
+  const ul = $('list-unmatched');
+  ul.replaceChildren();
+  for (const t of fp.unmatched_titles || []) {
+    const li = document.createElement('li');
+    li.textContent = t;
+    ul.append(li);
+  }
+}
+
+function renderFinePrint() {
+  const m = section();
+  const facts = (id, rows) => {
+    const ul = $(id);
+    ul.replaceChildren();
+    for (const [k, v] of rows) {
+      const li = document.createElement('li');
+      const kk = document.createElement('span');
+      kk.textContent = k;
+      const vv = document.createElement('span');
+      vv.textContent = v;
+      li.append(kk, vv);
+      ul.append(li);
+    }
+  };
+  const lic = m.licensure;
+  facts('list-licence', [
+    ['rows with licence signal', `${fmt(lic.rows_with_signal)} (${lic.rows_with_signal_pct}%)`],
+    ['compact / NLC mentions', fmt(lic.compact_mentions)],
+    ...Object.entries(lic.states)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 5)
+      .map(([st, n]) => [`state named: ${st}`, fmt(n)])
+  ]);
+  facts(
+    'list-employment',
+    Object.entries(m.employment)
+      .sort((a, b) => b[1] - a[1])
+      .map(([k, v]) => [k, fmt(v)])
+  );
+  facts('list-requests', [
+    ['search requests', fmt(m.requests.pages)],
+    ['detail requests', fmt(m.requests.details)],
+    ['total', fmt(m.requests.total)]
+  ]);
+  const d = snapshot.details || {};
+  facts('list-details', [
+    ['LinkedIn sampled / disclosed', `${fmt(d.linkedin?.sampled)} / ${d.linkedin?.salary_disclosure_pct ?? 0}%`],
+    ['Zip sampled / still active', `${fmt(d.ziprecruiter?.sampled)} / ${fmt(d.ziprecruiter?.active)}`],
+    ['Google listings with ratings', `${fmt(d.google_listing?.with_ratings)}/${fmt(d.google_listing?.sampled)}`]
+  ]);
+}
+
+function render() {
+  renderHeadline();
+  renderFreshness();
+  renderCoverage();
+  renderGeo();
+  renderBoard();
+  renderFinePrint();
+}
+
+async function boot() {
+  $('mode-strict').addEventListener('click', () => setMode('strict'));
+  $('mode-broad').addEventListener('click', () => setMode('broad'));
+  $('q-state').addEventListener('input', renderGeo);
+  $('q-employer').addEventListener('input', renderGeo);
+  try {
+    const res = await fetch(DATA_URL);
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    snapshot = await res.json();
+  } catch {
+    $('load-error').hidden = false;
+    return;
+  }
+  // Guard: explorer must show the published numbers.
+  const strictJobs = snapshot?.strict?.totals?.remote_jobs;
+  if (strictJobs !== 484) {
+    $('load-error').hidden = false;
+    $('load-error').textContent = `Unexpected snapshot: strict remote_jobs is ${strictJobs}, expected 484. Re-run sync-data from results/.`;
+    return;
+  }
+  render();
+}
+
+boot();
