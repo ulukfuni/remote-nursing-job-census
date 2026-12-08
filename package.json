@@ -9,7 +9,7 @@
     "node": ">=22.9"
   },
   "scripts": {
-    "test": "node test.mjs && node test-collector.mjs && node test-first-party.mjs",
+    "test": "node test.mjs && node test-collector.mjs && node test-first-party.mjs && node server.test.mjs",
     "check": "for f in *.mjs; do node --check \"$f\"; done",
     "plan": "node census.mjs --plan",
     "demo": "node demo.mjs",
@@ -21,6 +21,7 @@
     "verify": "node verify-snapshot.mjs",
     "explorer": "npm --prefix web run dev",
     "explorer:build": "npm --prefix web run build",
-    "explorer:test": "npm --prefix web test"
+    "explorer:test": "npm --prefix web test",
+    "serve": "node --env-file-if-exists=.env server.mjs --port 3000"
   }
 }

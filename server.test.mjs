@@ -1,0 +1,138 @@
+// Offline server tests: spawn server.mjs on an ephemeral port, exercise
+// snapshot tools without a key, then live search against a mocked SearchApi.
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import { spawn } from 'node:child_process';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.dirname(fileURLToPath(import.meta.url));
+let n = 0;
+const test = (name, fn) => { fn(); n++; console.log(`ok ${n} - ${name}`); };
+
+// ---- mock SearchApi -------------------------------------------------------
+function mockSearchApi() {
+  const srv = http.createServer((req, res) => {
+    const body = {
+      search_metadata: { status: 'Success', created_at: '2026-12-05T12:00:00Z' },
+      search_parameters: {},
+      jobs: [
+        { job_id: 'm1', title: 'Remote Utilization Review RN', company_name: 'Novant Health', location: 'Charlotte, NC', description: 'Fully remote role, must NOT be stored.', detected_extensions: { work_from_home: true, posted_at: '1 day ago', salary: '$80,000 - $95,000 a year' }, apply_link: 'https://example.com/a' },
+        { job_id: 'm2', title: 'Telehealth Registered Nurse', company_name: 'Included Health', location: 'Remote', description: 'Virtual care role.', is_remote: true, date: '2026-12-04', link: 'https://example.com/b' }
+      ],
+      pagination: {}
+    };
+    res.writeHead(200, { 'content-type': 'application/json' });
+    res.end(JSON.stringify(body));
+  });
+  return new Promise((r) => srv.listen(0, '127.0.0.1', () => r(srv)));
+}
+
+function startServer(env = {}) {
+  const child = spawn(process.execPath, ['server.mjs', '--port', '0'], {
+    cwd: ROOT,
+    env: { ...process.env, ...env }
+  });
+  let err = '';
+  child.stderr.on('data', (d) => { err += d; });
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('server start timeout: ' + err)), 10000);
+    child.stdout.on('data', (d) => {
+      const m = String(d).match(/http:\/\/127\.0\.0\.1:(\d+)/);
+      if (m) { clearTimeout(timer); resolve({ child, port: Number(m[1]) }); }
+    });
+    child.on('exit', (c) => reject(new Error(`server exited ${c}: ${err}`)));
+  });
+}
+
+async function call(port, method, p, body) {
+  const text = body === undefined ? null : JSON.stringify(body);
+  const res = await fetch(`http://127.0.0.1:${port}${p}`, {
+    method,
+    headers: text ? { 'content-type': 'application/json' } : {},
+    body: text
+  });
+  return { status: res.status, json: await res.json() };
+}
+
+// ---- no-key server ---------------------------------------------------------
+const { child: c1, port: p1 } = await startServer({ SEARCHAPI_API_KEY: '' });
+
+{
+  const { status, json } = await call(p1, 'GET', '/api/tools');
+  assert.equal(status, 200);
+  assert.equal(json.tools.length, 4);
+  assert.ok(json.tools.every((t) => t.name && t.description && t.parameters));
+  console.log(`ok ${++n} - GET /api/tools lists 4 tools with schemas`);
+}
+
+{
+  const { status, json } = await call(p1, 'GET', '/api/snapshot');
+  assert.equal(status, 200);
+  assert.equal(json.strict.totals.remote_jobs, 484);
+  console.log(`ok ${++n} - GET /api/snapshot serves published counts`);
+}
+
+{
+  const { status, json } = await call(p1, 'GET', '/api/status');
+  assert.equal(status, 200);
+  assert.equal(json.key_configured, false);
+  console.log(`ok ${++n} - GET /api/status reports key off, no leak`);
+}
+
+{
+  const { status, json } = await call(p1, 'POST', '/api/tools/snapshot_stats', { mode: 'broad' });
+  assert.equal(status, 200);
+  assert.equal(json.result.jobs, 746);
+  console.log(`ok ${++n} - snapshot_stats broad returns 746`);
+}
+
+{
+  const { status, json } = await call(p1, 'POST', '/api/tools/board_check', { title: 'Remote Utilization Review RN', employer: 'Novant Health' });
+  assert.equal(status, 200);
+  assert.equal(json.result.live, false);
+  assert.equal(json.result.rn_in_window, 40);
+  console.log(`ok ${++n} - board_check falls back to snapshot stats without .data`);
+}
+
+{
+  const { status } = await call(p1, 'POST', '/api/tools/search_jobs', { q: 'remote rn' });
+  assert.equal(status, 503);
+  console.log(`ok ${++n} - search_jobs without key answers 503`);
+}
+
+{
+  const { status } = await call(p1, 'POST', '/api/tools/nope', {});
+  assert.equal(status, 404);
+  console.log(`ok ${++n} - unknown tool answers 404`);
+}
+
+c1.kill();
+
+// ---- keyed server against mock ----------------------------------------------
+const mock = await mockSearchApi();
+const mockPort = mock.address().port;
+const { child: c2, port: p2 } = await startServer({
+  SEARCHAPI_API_KEY: 'test-key',
+  SEARCHAPI_API_URL: `http://127.0.0.1:${mockPort}/api/v1/search`
+});
+
+{
+  const { status, json } = await call(p2, 'POST', '/api/tools/search_jobs', { q: 'remote rn', engines: ['google_jobs'], maxPages: 1 });
+  assert.equal(status, 200);
+  assert.equal(json.result.requests, 1);
+  assert.equal(json.result.cards.length, 2);
+  assert.ok(json.result.cards.every((c) => !('description' in c)), 'cards must not carry descriptions');
+  assert.ok(json.result.cards.every((c) => c.title && c.url && c.work));
+  console.log(`ok ${++n} - search_jobs returns trimmed cards via mock engine`);
+}
+
+{
+  const { status } = await call(p2, 'POST', '/api/tools/search_jobs', { q: '' });
+  assert.equal(status, 400);
+  console.log(`ok ${++n} - search_jobs validates q`);
+}
+
+c2.kill();
+mock.close();
+console.log(`\n${n} server tests passed`);

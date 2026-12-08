@@ -68,6 +68,7 @@ npm run board:public
 | `npm run board:public` | Nurse Remotely public `/jobs.json` feed |
 | `npm run compare` | standalone board-vs-APIs comparison |
 | `npm run explorer` | Vite static explorer (strict/broad toggle, filters) |
+| `npm run serve` | tool server on :3000 (`/api/tools/*`, serves `web/dist`) |
 
 ## Layout
 

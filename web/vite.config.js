@@ -8,6 +8,10 @@ export default defineConfig({
     emptyOutDir: true
   },
   server: {
-    port: 5173
+    port: 5173,
+    proxy: {
+      // Dev only: forward tool calls to `npm run serve` (port 3000).
+      '/api': 'http://localhost:3000'
+    }
   }
 });
