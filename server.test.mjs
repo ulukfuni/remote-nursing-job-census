@@ -61,9 +61,10 @@ const { child: c1, port: p1 } = await startServer({ SEARCHAPI_API_KEY: '' });
 {
   const { status, json } = await call(p1, 'GET', '/api/tools');
   assert.equal(status, 200);
-  assert.equal(json.tools.length, 4);
+  assert.equal(json.tools.length, 5);
+  assert.ok(json.tools.find((t) => t.name === 'ask'));
   assert.ok(json.tools.every((t) => t.name && t.description && t.parameters));
-  console.log(`ok ${++n} - GET /api/tools lists 4 tools with schemas`);
+  console.log(`ok ${++n} - GET /api/tools lists 5 tools incl. ask`);
 }
 
 {
@@ -107,6 +108,19 @@ const { child: c1, port: p1 } = await startServer({ SEARCHAPI_API_KEY: '' });
   console.log(`ok ${++n} - unknown tool answers 404`);
 }
 
+{
+  const { status, json } = await call(p1, 'POST', '/api/tools/ask', { question: 'how many?' });
+  assert.equal(status, 503);
+  console.log(`ok ${++n} - ask without LLM key answers 503`);
+}
+
+{
+  const { status, json } = await call(p1, 'GET', '/api/status');
+  assert.equal(status, 200);
+  assert.equal(json.llm_configured, false);
+  console.log(`ok ${++n} - status reports llm off`);
+}
+
 c1.kill();
 
 // ---- keyed server against mock ----------------------------------------------
@@ -134,5 +148,52 @@ const { child: c2, port: p2 } = await startServer({
 }
 
 c2.kill();
+
+// ---- mock LLM: ask loop runs offline -----------------------------------------
+function mockLlm() {
+  let calls = 0;
+  const srv = http.createServer((req, res) => {
+    let body = '';
+    req.on('data', (c) => { body += c; });
+    req.on('end', () => {
+      calls++;
+      const msg = calls === 1
+        ? { tool_calls: [{ id: '1', type: 'function', function: { name: 'snapshot_stats', arguments: '{"mode":"strict"}' } }] }
+        : { content: '484 strict remote postings.' };
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({ choices: [{ message: msg }] }));
+    });
+  });
+  return new Promise((r) => srv.listen(0, '127.0.0.1', () => r({ srv, calls: () => calls })));
+}
+
+const { srv: llm, calls: llmCalls } = await mockLlm();
+const llmPort = llm.address().port;
+const { child: c3, port: p3 } = await startServer({
+  SEARCHAPI_API_KEY: '',
+  LLM_API_KEY: 'test-llm',
+  LLM_BASE_URL: `http://127.0.0.1:${llmPort}`
+});
+
+{
+  const { status, json } = await call(p3, 'GET', '/api/status');
+  assert.equal(status, 200);
+  assert.equal(json.llm_configured, true);
+  console.log(`ok ${++n} - status reports llm on (model only)`);
+}
+
+{
+  const { status, json } = await call(p3, 'POST', '/api/tools/ask', { question: 'how many strict postings?' });
+  assert.equal(status, 200);
+  assert.equal(json.tool, 'ask');
+  assert.equal(json.result.answer, '484 strict remote postings.');
+  assert.equal(json.result.trace.length, 1);
+  assert.equal(json.result.trace[0].tool, 'snapshot_stats');
+  assert.equal(llmCalls(), 2);
+  console.log(`ok ${++n} - ask loops tool then answers via mock LLM`);
+}
+
+c3.kill();
+llm.close();
 mock.close();
 console.log(`\n${n} server tests passed`);

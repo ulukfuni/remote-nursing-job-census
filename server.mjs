@@ -8,6 +8,7 @@ import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { TOOL_DEFS, snapshotStats, salaryStats, boardCheck, searchJobs, budgetStatus } from './tools.mjs';
+import { ask, llmConfig } from './llm.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const args = parseArgs(process.argv.slice(2));
@@ -91,11 +92,32 @@ function serveStatic(reqPath, res) {
 }
 
 // ---- dispatch ------------------------------------------------------------------
+async function runLocalTool(name, toolArgs) {
+  if (name === 'ask') {
+    const err = new Error('Nested ask calls are not allowed');
+    err.code = 400;
+    throw err;
+  }
+  const fn = {
+    snapshot_stats: (a) => snapshotStats(ROOT, a),
+    salary_stats: (a) => salaryStats(ROOT, a),
+    board_check: (a) => boardCheck(ROOT, a),
+    search_jobs: (a) => searchJobs(a)
+  }[name];
+  if (!fn) {
+    const err = new Error(`Unknown tool ${name}`);
+    err.code = 404;
+    throw err;
+  }
+  return fn(toolArgs);
+}
+
 const handlers = {
   snapshot_stats: (a) => snapshotStats(ROOT, a),
   salary_stats: (a) => salaryStats(ROOT, a),
   board_check: (a) => boardCheck(ROOT, a),
-  search_jobs: (a) => searchJobs(a)
+  search_jobs: (a) => searchJobs(a),
+  ask: (a) => ask(a, { toolDefs: TOOL_DEFS, runTool: runLocalTool })
 };
 
 async function handleApi(req, res, url) {
@@ -118,6 +140,8 @@ async function handleApi(req, res, url) {
     send(res, 200, {
       snapshot: '2026-12-05',
       key_configured: Boolean(process.env.SEARCHAPI_API_KEY),
+      llm_configured: Boolean(process.env.LLM_API_KEY || llmConfig().apiKey),
+      llm_model: process.env.LLM_API_KEY ? llmConfig().model : null,
       budget: budgetStatus(),
       rate_per_min_per_ip: RATE_PER_MIN
     });

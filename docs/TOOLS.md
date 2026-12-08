@@ -30,6 +30,29 @@ talks to the same tools.
 - `board_check {title, employer}` — employer-key + title Jaccard ≥ 0.7 match against in-window RN board jobs when `.data/raw/first_party` exists; otherwise snapshot-level fallback (`live: false`, 40 RN / 15 / 25).
 - `search_jobs {q, engines?, maxPages?}` — live search, trimmed cards only (`source,title,employer,city,state,salary_text,posted_at,posted_text,url,work`). **No descriptions** are stored or returned. Defaults: all 4 engines, 1 page each (≤ 4 requests).
 
+## Ask (LLM loop)
+
+`POST /api/tools/ask {question, mode?, history?}` runs a server-side
+function-calling loop over the four tools above (never `ask` itself) and
+returns `{answer, trace, searches, mode}`. Without `LLM_API_KEY` it answers
+503, and the explorer falls back to its rule router.
+
+```sh
+LLM_API_KEY=... LLM_MODEL=gpt-4o-mini npm run serve
+```
+
+| env | default | does |
+|---|---|---|
+| `LLM_API_KEY` | — | required for `ask`; never sent to the browser |
+| `LLM_BASE_URL` | `https://api.openai.com/v1` | any OpenAI-compatible endpoint |
+| `LLM_MODEL` | `gpt-4o-mini` | model name (also shown in `/api/status`) |
+| `LLM_MAX_TOKENS` | `500` | cap per LLM call |
+
+Per-answer caps: 6 loop iterations, 3 `search_jobs` calls, 500-char
+question, 6 history messages. The explorer sends its own rule-router
+output nowhere — when `ask` is available, free text goes to the loop and
+the board form stays deterministic.
+
 ## Guards
 
 - Validation: `q` ≤ 80 chars, engine allowlist, `maxPages` clamped to `TOOL_MAX_PAGES` (default 1, max 3).

@@ -65,6 +65,21 @@ export const TOOL_DEFS = [
     }
   },
   {
+    name: 'ask',
+    needsKey: false,
+    needsLlm: true,
+    description: 'Ask a free-text question; the server runs an LLM tool loop over the census tools and returns a grounded answer with a tool trace.',
+    parameters: {
+      type: 'object',
+      required: ['question'],
+      properties: {
+        question: { type: 'string', maxLength: 500 },
+        mode: { type: 'string', enum: ['strict', 'broad'], default: 'strict' },
+        history: { type: 'array', maxItems: 6, items: { type: 'object' } }
+      }
+    }
+  },
+  {
     name: 'search_jobs',
     needsKey: true,
     description: 'Live job search across the four SearchApi engines. Returns trimmed cards (no descriptions). Each engine page costs one SearchApi request.',

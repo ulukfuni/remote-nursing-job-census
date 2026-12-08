@@ -4,6 +4,12 @@ import { routeQuery } from './assistant.js';
 
 const $ = (id) => document.getElementById(id);
 const API = '/api/tools';
+let llmOn = false;
+const history = []; // last exchanges, sent back for follow-ups
+function remember(role, content) {
+  history.push({ role, content: String(content).slice(0, 300) });
+  while (history.length > 6) history.shift();
+}
 const fmt = (n) => (n == null ? '—' : Number(n).toLocaleString('en-US'));
 const money = (n) => (n == null ? '—' : '$' + Number(n).toLocaleString('en-US'));
 
@@ -143,11 +149,37 @@ function renderBoard(r) {
   }
 }
 
+function renderAsk(r) {
+  const live = r.trace.some((t) => t.tool === 'search_jobs');
+  const body = bubble('bot', live ? 'AI · live tools' : 'AI · snapshot + tools');
+  const p = document.createElement('p');
+  p.textContent = r.answer;
+  body.append(p);
+  const trace = document.createElement('p');
+  trace.className = 'trace';
+  trace.textContent = `trace: ${r.trace.map((t) => t.tool).join(' → ') || 'no tools'} · ${r.searches} live request(s)`;
+  body.append(trace);
+  $('chat-status').textContent = live
+    ? `AI answer · ${r.searches} live request(s)`
+    : 'AI answer · snapshot tools · 0 live requests';
+}
+
 async function answer(text) {
   const q = text.trim();
   if (!q) return;
   const mine = bubble('user');
   mine.textContent = q;
+  remember('user', q);
+  if (llmOn) {
+    try {
+      const result = await callTool('ask', { question: q, mode: mode(), history: history.slice(0, -1) });
+      renderAsk(result);
+      remember('assistant', result.answer);
+    } catch (e) {
+      say(e.hint || 'Something went wrong.', 'error');
+    }
+    return;
+  }
   const { tool, args } = routeQuery(q, mode());
   try {
     const result = await callTool(tool, args);
@@ -159,8 +191,19 @@ async function answer(text) {
   }
 }
 
+async function probeLlm() {
+  try {
+    const res = await fetch('/api/status');
+    if (!res.ok) return;
+    const st = await res.json();
+    llmOn = st.llm_configured === true;
+    if (llmOn) $('chat-status').textContent = `AI answers on (${st.llm_model || 'model'}) · snapshot + live tools`;
+  } catch { /* static host without server: guided mode */ }
+}
+
 function boot() {
   if (!$('chat-form')) return;
+  probeLlm();
   const hello = bubble('bot', 'snapshot 2026-12-05');
   hello.textContent = 'I answer from the published snapshot — counts, pay, freshness — or search live jobs when the tool server runs. Try a chip below.';
   $('chat-form').addEventListener('submit', (ev) => {
