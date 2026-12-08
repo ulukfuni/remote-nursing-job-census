@@ -46,6 +46,7 @@ const json = JSON.parse(fs.readFileSync(path.join(here, 'public', 'data', 'snaps
 globalThis.fetch = async () => ({ ok: true, json: async () => json });
 
 await import('./src/main.js');
+const { routeQuery, cleanQuery } = await import('./src/assistant.js');
 await new Promise((r) => setTimeout(r, 50)); // let boot() finish
 
 let n = 0;
@@ -85,6 +86,31 @@ test('state filter narrows list', () => {
   byId.get('q-state').value = '';
   byId.get('q-state')._fire('input');
   assert.ok(byId.get('list-states').children.length > 1);
+});
+
+test('router: pay questions use salary_stats', () => {
+  const r = routeQuery('which engine discloses pay best?');
+  assert.equal(r.tool, 'salary_stats');
+  assert.equal(r.args.mode, 'strict');
+});
+
+test('router: live wording uses search_jobs with cleaned query', () => {
+  const r = routeQuery('please find me remote RN jobs');
+  assert.equal(r.tool, 'search_jobs');
+  assert.ok(r.args.q.length > 0 && r.args.q.length <= 80);
+  assert.ok(!/^(please|find)/i.test(r.args.q));
+});
+
+test('router: counts default to snapshot_stats, broad keyword wins', () => {
+  assert.equal(routeQuery('how many strict remote postings?').tool, 'snapshot_stats');
+  assert.equal(routeQuery('broad universe totals', 'strict').args.mode, 'broad');
+});
+
+test('router: empty live query falls back to default', () => {
+  const r = routeQuery('search', 'broad');
+  assert.equal(r.tool, 'search_jobs');
+  assert.equal(r.args.q, 'remote registered nurse');
+  assert.equal(cleanQuery('x'.repeat(200)).length, 80);
 });
 
 console.log(`\n${n} explorer tests passed`);

@@ -38,6 +38,32 @@
 
     <p class="caveat" id="universe-note"></p>
 
+    <section aria-labelledby="h-ask">
+      <h2 id="h-ask">Ask the census</h2>
+      <p class="sec-dek">Guided answers from the snapshot — or live jobs when the tool server runs. Every answer names its source.</p>
+      <div class="chat" id="chat">
+        <div class="chips" role="group" aria-label="Example questions">
+          <button type="button" data-q="How many strict remote postings?">How many?</button>
+          <button type="button" data-q="Which engine discloses pay best?">Pay?</button>
+          <button type="button" data-q="Search live remote utilization review nurse jobs">Live search</button>
+          <button type="button" data-focus="board-title">Board check</button>
+        </div>
+        <div class="thread" id="thread" aria-live="polite"></div>
+        <form id="chat-form">
+          <label class="visually-hidden" for="chat-input">Ask the census</label>
+          <input id="chat-input" type="text" placeholder="Ask: counts, pay, or &quot;search live &hellip;&quot;" autocomplete="off" maxlength="200" />
+          <button type="submit">Ask</button>
+        </form>
+        <p class="chat-status" id="chat-status">Snapshot 2026-12-05 · strict</p>
+        <details class="board-form">
+          <summary>Board check: was a board job surfaced by the APIs?</summary>
+          <label>Title <input id="board-title" type="text" placeholder="Remote Utilization Review RN" autocomplete="off" /></label>
+          <label>Employer <input id="board-employer" type="text" placeholder="Novant Health" autocomplete="off" /></label>
+          <button type="button" id="board-go">Check</button>
+        </details>
+      </div>
+    </section>
+
     <section aria-labelledby="h-fresh">
       <h2 id="h-fresh">Freshness is the biggest difference</h2>
       <p class="sec-dek">Two of the four APIs return mostly stale inventory when you cannot filter by date.</p>
@@ -120,5 +146,6 @@
   <p class="load-error" id="load-error" hidden>Could not load <code>data/snapshot-2026-12-05.json</code>. Run <code>npm run sync-data</code> in <code>web/</code>, then rebuild.</p>
   <noscript><p class="load-error">This explorer needs JavaScript to render the snapshot tables.</p></noscript>
   <script type="module" src="/src/main.js"></script>
+  <script type="module" src="/src/chat.js"></script>
 </body>
 </html>

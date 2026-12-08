@@ -223,3 +223,94 @@ code { font-family: var(--mono); font-size: 0.85em; }
   border-radius: var(--radius);
   padding: 0.8rem 1rem;
 }
+
+/* Chat panel */
+.chat {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--chip);
+  padding: 1rem;
+}
+.chips { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.9rem; }
+.chips button {
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+  border: 1px solid var(--ink);
+  border-radius: 999px;
+  background: transparent;
+  padding: 0.3rem 0.8rem;
+}
+.chips button:hover { background: var(--paper-2); }
+.thread { display: flex; flex-direction: column; gap: 0.6rem; margin-bottom: 0.9rem; }
+.msg { max-width: 100%; }
+.msg .body {
+  border-radius: 10px;
+  padding: 0.6rem 0.85rem;
+  white-space: pre-line;
+}
+.msg.user .body { background: var(--ink); color: var(--paper); margin-left: 3rem; }
+.msg.bot .body { background: var(--paper-2); border: 1px solid var(--line); margin-right: 3rem; }
+.msg .badge {
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  margin-bottom: 0.25rem;
+}
+.msg .body p { margin: 0 0 0.5rem; }
+.msg .body p:last-child { margin-bottom: 0; }
+.msg table.mini { background: #fff; }
+.msg ul { margin: 0.3rem 0; padding-left: 1.2rem; }
+#chat-form { display: flex; gap: 0.5rem; }
+#chat-form input {
+  flex: 1;
+  font: inherit;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0.5rem 0.75rem;
+  background: #fff;
+}
+#chat-form button, .board-form button {
+  font: inherit;
+  cursor: pointer;
+  border: 1.5px solid var(--ink);
+  border-radius: 8px;
+  background: var(--ink);
+  color: var(--paper);
+  padding: 0.5rem 1.1rem;
+}
+.chat-status { font-size: 0.8rem; color: var(--muted); font-family: var(--mono); }
+.board-form { margin-top: 0.75rem; border-top: 1px dotted var(--line); padding-top: 0.75rem; }
+.board-form summary { cursor: pointer; font-weight: 600; }
+.board-form label { display: block; margin: 0.5rem 0; font-size: 0.9rem; }
+.board-form input {
+  display: block;
+  width: 100%;
+  font: inherit;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0.45rem 0.7rem;
+  margin-top: 0.2rem;
+  background: #fff;
+}
+.board-form button { margin-top: 0.4rem; }
+.cards { display: grid; gap: 0.5rem; margin-top: 0.5rem; }
+.card {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  padding: 0.55rem 0.75rem;
+}
+.card:hover { border-color: var(--teal); }
+.card strong { display: block; }
+.card span { display: block; font-size: 0.85rem; color: var(--muted); }
+.card .meta { font-family: var(--mono); font-size: 0.75rem; }
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}

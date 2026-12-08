@@ -12,6 +12,13 @@ npm run build   # -> dist/
 npm run preview # serve dist/ locally
 ```
 
+## Chat panel
+
+`src/assistant.js` (pure router, unit-tested) maps free text to tools;
+`src/chat.js` calls `POST /api/tools/*` and renders sourced answers with
+request counts. Snapshot answers work on any static host; `search_jobs`
+needs `npm run serve`. Board checks use the dedicated title+employer form.
+
 ## Data
 
 `public/data/snapshot-2026-12-05.json` is a committed copy of
