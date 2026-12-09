@@ -68,6 +68,16 @@ question, 6 history messages. The explorer sends its own rule-router
 output nowhere — when `ask` is available, free text goes to the loop and
 the board form stays deterministic.
 
+## Evals
+
+`node eval-answers.mjs` (also in `npm test`) runs scripted mock-LLM cases
+through the real `ask()` loop with real local tools: headline count, pay
+claim, live recommendation link, board verdict. Every answer must pass
+`checkGrounding`: significant numbers and all URLs backed by the tool
+outputs the loop saw, plus a source label (`snapshot`/`live`/date).
+`snapshot_stats`, `salary_stats`, and the board fallback carry `as_of`
+so dates ground too. Negative controls prove the checker bites.
+
 ## Guards
 
 - Validation: `q` ≤ 80 chars, engine allowlist, `maxPages` clamped to `TOOL_MAX_PAGES` (default 1, max 3).

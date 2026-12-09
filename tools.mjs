@@ -142,6 +142,7 @@ export function salaryStats(root, { mode = 'strict' } = {}) {
   }
   return {
     mode,
+    as_of: String(m.snapshot).slice(0, 10),
     note: 'Medians describe postings that disclosed pay, not the market.',
     overall_disclosure_pct: m.totals.salary_disclosure_pct,
     overall_median_annual_usd: m.totals.median_annual_usd,
@@ -183,6 +184,7 @@ export function boardCheck(root, { title, employer } = {}) {
     const fp = snap.first_party;
     return {
       live: false,
+      as_of: String(snap.strict.snapshot).slice(0, 10),
       note: 'No board export in this deployment (run npm run board); snapshot-level board stats only.',
       rn_in_window: fp?.rn_in_window ?? null,
       matched: fp?.matched ?? null,
