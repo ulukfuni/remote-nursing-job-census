@@ -67,8 +67,8 @@ npm run board:public
 | `npm run board` | Jobboardly Management API export (all states) |
 | `npm run board:public` | Nurse Remotely public `/jobs.json` feed |
 | `npm run compare` | standalone board-vs-APIs comparison |
-| `npm run explorer` | Vite static explorer (strict/broad toggle, filters) |
-| `npm run serve` | tool server on :3000 (`/api/tools/*`, serves `web/dist`) |
+| `npm run explorer` | dashboard: snapshot aggregates + live jobs table (needs `npm run serve`) |
+| `npm run serve` | snapshot API + one-button live sweep on :3000 (serves `web/dist`) |
 
 ## Layout
 
