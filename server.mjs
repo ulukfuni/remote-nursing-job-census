@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { TOOL_DEFS, snapshotStats, salaryStats, boardCheck, searchJobs, budgetStatus } from './tools.mjs';
 import { dataRoot } from './tools.mjs';
 import { loadFirstParty } from './analyze.mjs';
-import { ask, llmConfig } from './llm.mjs';
+import { ask, llmConfig, complete, completeStream } from './llm.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const args = parseArgs(process.argv.slice(2));
@@ -157,6 +157,49 @@ async function handleApi(req, res, url) {
       budget: budgetStatus(),
       rate_per_min_per_ip: RATE_PER_MIN
     });
+    return;
+  }
+  if (req.method === 'POST' && url.pathname === '/api/tools/ask/stream') {
+    let sbody;
+    try {
+      sbody = JSON.parse(await readBody(req));
+    } catch (e) {
+      send(res, e.code === 413 ? 413 : 400, { error: 'Invalid JSON body' });
+      return;
+    }
+    const sargs = sbody?.arguments ?? sbody ?? {};
+    res.writeHead(200, { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-store', connection: 'keep-alive' });
+    const sendEv = (type, data) => {
+      try { res.write(`event: ${type}\ndata: ${JSON.stringify(data)}\n\n`); } catch { /* client gone */ }
+    };
+    let closed = false;
+    req.on('close', () => { closed = true; });
+    const cfg = llmConfig();
+    sendEv('start', { mode: sargs.mode || 'strict' });
+    try {
+      const completeWithFallback = async (m) => {
+        const onDelta = (text) => { if (!closed) sendEv('delta', { text }); };
+        try {
+          return await completeStream(m, { fetchImpl: fetch, cfg, onDelta });
+        } catch (e) {
+          if (e.code === 503 || closed) throw e;
+          const r = await complete(m, { cfg });
+          onDelta(r.content);
+          return r;
+        }
+      };
+      const result = await ask(sargs, {
+        toolDefs: TOOL_DEFS,
+        runTool: runLocalTool,
+        cfg,
+        complete: completeWithFallback,
+        onEvent: (ev) => { if (!closed && (ev.type === 'tool' || ev.type === 'tool_result')) sendEv(ev.type, ev); }
+      });
+      if (!closed) sendEv('done', result);
+    } catch (e) {
+      if (!closed) sendEv('error', { error: e.message || 'Ask failed' });
+    }
+    res.end();
     return;
   }
   const m = url.pathname.match(/^\/api\/tools\/([a-z_]+)$/);

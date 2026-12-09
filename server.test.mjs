@@ -152,6 +152,9 @@ const { child: c2, port: p2 } = await startServer({
 c2.kill();
 
 // ---- mock LLM: ask loop runs offline -----------------------------------------
+function sse(obj) {
+  return `data: ${JSON.stringify(obj)}\n\n`;
+}
 function mockLlm() {
   let calls = 0;
   const srv = http.createServer((req, res) => {
@@ -159,14 +162,41 @@ function mockLlm() {
     req.on('data', (c) => { body += c; });
     req.on('end', () => {
       calls++;
-      const msg = calls === 1
-        ? { tool_calls: [{ id: '1', type: 'function', function: { name: 'snapshot_stats', arguments: '{"mode":"strict"}' } }] }
-        : { content: '484 strict remote postings.' };
-      res.writeHead(200, { 'content-type': 'application/json' });
-      res.end(JSON.stringify({ choices: [{ message: msg }] }));
+      let stream = false;
+      try { stream = JSON.parse(body).stream === true; } catch { /* keep false */ }
+      if (!stream) {
+        const msg = calls === 1
+          ? { tool_calls: [{ id: '1', type: 'function', function: { name: 'snapshot_stats', arguments: '{"mode":"strict"}' } }] }
+          : { content: '484 strict remote postings.' };
+        res.writeHead(200, { 'content-type': 'application/json' });
+        res.end(JSON.stringify({ choices: [{ message: msg }] }));
+        return;
+      }
+      res.writeHead(200, { 'content-type': 'text/event-stream' });
+      if (calls % 2 === 1) {
+        res.write(sse({ choices: [{ delta: { tool_calls: [{ index: 0, id: '1', function: { name: 'snapshot_stats' } }] } }] }));
+        res.write(sse({ choices: [{ delta: { tool_calls: [{ index: 0, function: { arguments: '{"mode":"strict"}' } }] } }] }));
+      } else {
+        res.write(sse({ choices: [{ delta: { content: '484' } }] }));
+        res.write(sse({ choices: [{ delta: { content: ' strict postings.' } }] }));
+      }
+      res.end('data: [DONE]\n\n');
     });
   });
   return new Promise((r) => srv.listen(0, '127.0.0.1', () => r({ srv, calls: () => calls })));
+}
+
+function parseSse(text) {
+  const events = [];
+  for (const chunk of text.split('\n\n')) {
+    let ev = '', payload = '';
+    for (const line of chunk.split('\n')) {
+      if (line.startsWith('event:')) ev = line.slice(6).trim();
+      else if (line.startsWith('data:')) payload += line.slice(5).trim();
+    }
+    if (ev && payload) events.push({ event: ev, data: JSON.parse(payload) });
+  }
+  return events;
 }
 
 const { srv: llm, calls: llmCalls } = await mockLlm();
@@ -193,6 +223,23 @@ const { child: c3, port: p3 } = await startServer({
   assert.equal(json.result.trace[0].tool, 'snapshot_stats');
   assert.equal(llmCalls(), 2);
   console.log(`ok ${++n} - ask loops tool then answers via mock LLM`);
+}
+
+{
+  const res = await fetch(`http://127.0.0.1:${p3}/api/tools/ask/stream`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ question: 'how many strict postings?' })
+  });
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get('content-type'), /text\/event-stream/);
+  const events = parseSse(await res.text());
+  assert.deepEqual(events.map((e) => e.event), ['start', 'tool', 'tool_result', 'delta', 'delta', 'done']);
+  assert.equal(events.find((e) => e.event === 'tool').data.tool, 'snapshot_stats');
+  const done = events.find((e) => e.event === 'done').data;
+  assert.equal(done.answer, '484 strict postings.');
+  assert.equal(done.trace.length, 1);
+  console.log(`ok ${++n} - ask/stream emits tool events and token deltas`);
 }
 
 c3.kill();

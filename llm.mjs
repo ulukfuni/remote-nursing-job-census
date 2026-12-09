@@ -72,6 +72,78 @@ export async function complete({ messages, tools }, { fetchImpl = fetch, cfg = l
   };
 }
 
+// Streaming variant: forwards provider tokens via onDelta, accumulates
+// tool calls across chunks, returns the same shape as complete().
+export async function completeStream({ messages, tools }, { fetchImpl = fetch, cfg = llmConfig(), onDelta = () => {} } = {}) {
+  if (!cfg.apiKey) {
+    const err = new Error('LLM_API_KEY not configured on this server');
+    err.code = 503;
+    throw err;
+  }
+  let res;
+  try {
+    res = await fetchImpl(`${cfg.baseUrl}/chat/completions`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${cfg.apiKey}` },
+      body: JSON.stringify({ model: cfg.model, messages, tools, stream: true }),
+      signal: AbortSignal.timeout(cfg.timeoutMs)
+    });
+  } catch (e) {
+    const err = new Error(`LLM request failed: ${e.message || e}`);
+    err.code = 502;
+    throw err;
+  }
+  if (!res.ok || !res.body) {
+    const err = new Error(`LLM provider HTTP ${res.status}`);
+    err.code = res.status === 401 ? 500 : 502;
+    throw err;
+  }
+  const byIndex = new Map();
+  let content = '';
+  const decoder = new TextDecoder();
+  let buf = '';
+  const reader = res.body.getReader();
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buf += decoder.decode(value, { stream: true });
+    let sep;
+    while ((sep = buf.indexOf('\n\n')) !== -1) {
+      const raw = buf.slice(0, sep);
+      buf = buf.slice(sep + 2);
+      for (const line of raw.split('\n')) {
+        const t = line.trim();
+        if (!t.startsWith('data:')) continue;
+        const payload = t.slice(5).trim();
+        if (!payload || payload === '[DONE]') continue;
+        let ev;
+        try { ev = JSON.parse(payload); } catch { continue; }
+        const delta = ev.choices?.[0]?.delta;
+        if (!delta) continue;
+        if (typeof delta.content === 'string' && delta.content) {
+          content += delta.content;
+          onDelta(delta.content);
+        }
+        for (const tc of delta.tool_calls || []) {
+          const acc = byIndex.get(tc.index ?? 0) || { id: '', name: '', args: '' };
+          acc.id += tc.id || '';
+          acc.name += tc.function?.name || '';
+          acc.args += tc.function?.arguments || '';
+          byIndex.set(tc.index ?? 0, acc);
+        }
+      }
+    }
+  }
+  const toolCalls = [...byIndex.values()]
+    .filter((a) => a.name)
+    .map((a) => {
+      let args = {};
+      try { args = JSON.parse(a.args || '{}'); } catch { /* keep {} */ }
+      return { id: a.id, name: a.name, args };
+    });
+  return { content, toolCalls };
+}
+
 export function toProviderTools(toolDefs) {
   return toolDefs
     .filter((t) => t.name !== 'ask')
@@ -92,6 +164,7 @@ export async function ask({ question, mode = 'strict', history = [] } = {}, deps
   }
   const cfg = deps.cfg || llmConfig();
   const completeFn = deps.complete || ((m) => complete(m, { cfg }));
+  const emit = deps.onEvent || (() => {});
   const runTool = deps.runTool;
   if (typeof runTool !== 'function') throw Object.assign(new Error('runTool missing'), { code: 500 });
   const toolDefs = deps.toolDefs || [];
@@ -107,11 +180,18 @@ export async function ask({ question, mode = 'strict', history = [] } = {}, deps
   for (let i = 0; i < cfg.maxIterations; i++) {
     // eslint-disable-next-line no-await-in-loop
     const { content, toolCalls } = await completeFn({ messages, tools: providerTools });
-    if (!toolCalls.length) return { answer: content || 'No answer returned.', trace, searches, mode };
+    if (!toolCalls.length) {
+      const answer = content || 'No answer returned.';
+      emit({ type: 'delta', text: answer });
+      return { answer, trace, searches, mode };
+    }
     for (const tc of toolCalls.slice(0, 4)) {
       let result;
+      let ok = true;
+      emit({ type: 'tool', tool: tc.name, args: tc.args || {} });
       if (tc.name === 'search_jobs' && searches >= cfg.maxSearchCalls) {
         result = { error: 'Search budget for this answer reached; answer from tools used so far.' };
+        ok = false;
       } else {
         try {
           // eslint-disable-next-line no-await-in-loop
@@ -119,13 +199,17 @@ export async function ask({ question, mode = 'strict', history = [] } = {}, deps
           if (tc.name === 'search_jobs') searches++;
         } catch (e) {
           result = { error: e.message || 'Tool failed' };
+          ok = false;
         }
       }
-      trace.push({ tool: tc.name, args: tc.args || {} });
+      emit({ type: 'tool_result', tool: tc.name, ok });
+      trace.push({ tool: tc.name, args: tc.args || {}, ok });
       messages.push({ role: 'assistant', content: null, tool_calls: [{ id: tc.id, type: 'function', function: { name: tc.name, arguments: JSON.stringify(tc.args || {}) } }] });
       messages.push({ role: 'tool', tool_call_id: tc.id, content: JSON.stringify(result).slice(0, 4000) });
     }
     if (content) return { answer: content, trace, searches, mode };
   }
-  return { answer: 'I gathered tool results but ran out of steps; try a narrower question.', trace, searches, mode };
+  const answer = 'I gathered tool results but ran out of steps; try a narrower question.';
+  emit({ type: 'delta', text: answer });
+  return { answer, trace, searches, mode };
 }

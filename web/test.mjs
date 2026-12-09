@@ -13,7 +13,9 @@ function makeEl() {
   const el = {
     children: [],
     style: { setProperty: () => {} },
-    classList: { toggle: () => {}, add: () => {}, remove: () => {} },
+    scrollIntoView: () => {},
+    remove: () => {},
+    classList: { toggle: () => {}, add: () => {}, remove: () => {}, contains: () => false },
     textContent: '',
     value: '',
     hidden: true,
@@ -21,6 +23,7 @@ function makeEl() {
     title: '',
     setAttribute: () => {},
     append: (...kids) => { el.children.push(...kids); },
+    get firstChild() { return el.children[0]; },
     replaceChildren: () => { el.children = []; },
     addEventListener: (ev, fn) => { (listeners[ev] ||= []).push(fn); },
     _fire: (ev) => { for (const fn of listeners[ev] || []) fn(); }
@@ -44,6 +47,7 @@ globalThis.document = {
 
 const json = JSON.parse(fs.readFileSync(path.join(here, 'public', 'data', 'snapshot-2026-12-05.json'), 'utf8'));
 globalThis.fetch = async () => ({ ok: true, json: async () => json });
+globalThis.document.querySelectorAll = () => [];
 
 await import('./src/main.js');
 const { routeQuery, cleanQuery } = await import('./src/assistant.js');
@@ -113,4 +117,38 @@ test('router: empty live query falls back to default', () => {
   assert.equal(cleanQuery('x'.repeat(200)).length, 80);
 });
 
+
+test('chat streams tool events and deltas to a sourced answer', async () => {
+  const enc = new TextEncoder();
+  const sse = (obj) => 'data: ' + JSON.stringify(obj) + '\n\n';
+  const frames = [
+    sse({ eventSkip: 0 }),
+    'event: tool\ndata: ' + JSON.stringify({ tool: 'snapshot_stats', args: { mode: 'strict' } }) + '\n\n',
+    'event: tool_result\ndata: ' + JSON.stringify({ tool: 'snapshot_stats', ok: true }) + '\n\n',
+    'event: delta\ndata: ' + JSON.stringify({ text: '48' }) + '\n\n',
+    'event: delta\ndata: ' + JSON.stringify({ text: '4' }) + '\n\n',
+    'event: done\ndata: ' + JSON.stringify({ answer: '484', trace: [{ tool: 'snapshot_stats', args: {}, ok: true }], searches: 0, mode: 'strict' }) + '\n\n'
+  ];
+  const { callToolStream } = await import('./src/chat.js');
+  globalThis.fetch = async (url) => {
+    if (String(url).includes('/api/status')) return { ok: false };
+    return {
+      ok: true,
+      body: new ReadableStream({
+        start(c) {
+          for (const f of frames) c.enqueue(enc.encode(f));
+          c.close();
+        }
+      })
+    };
+  };
+  const result = await callToolStream('how many?');
+  assert.equal(result.answer, '484');
+  assert.equal(result.trace.length, 1);
+  assert.equal(result.trace[0].tool, 'snapshot_stats');
+  assert.equal(result.searches, 0);
+  assert.ok(byId.get('thread').children.length > 0);
+});
+
+await new Promise((r) => setTimeout(r, 50));
 console.log(`\n${n} explorer tests passed`);

@@ -20,6 +20,7 @@ talks to the same tools.
 | `GET` | `/api/snapshot` | no | published `snapshot-2026-12-05.json` |
 | `GET` | `/api/status` | no | snapshot date, `key_configured` bool, budget use |
 | `POST` | `/api/tools/:name` | varies | run a tool; body is args or `{arguments: args}` |
+| `POST` | `/api/tools/ask/stream` | LLM key | same loop as `ask`, streamed SSE: `start`, `tool`, `tool_result`, `delta` (answer tokens), `done` (`{answer, trace, searches, mode}`), `error`. Falls back to one non-stream call if the provider refuses `stream: true` |
 
 `GET /` and other non-API paths serve `web/dist/` (build it first).
 

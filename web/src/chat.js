@@ -164,6 +164,72 @@ function renderAsk(r) {
     : 'AI answer · snapshot tools · 0 live requests';
 }
 
+// Streaming ask with a non-stream fallback for older servers.
+export async function callToolStream(question) {
+  let res;
+  try {
+    res = await fetch(`${API}/ask/stream`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ question, mode: mode(), history: history.slice(0, -1) })
+    });
+  } catch {
+    throw { hint: 'Tool server not reachable. Run `npm run serve`, then rebuild or use `npm run explorer`.' };
+  }
+  if (!res.ok || !res.body) {
+    const result = await callTool('ask', { question, mode: mode(), history: history.slice(0, -1) });
+    return result;
+  }
+  const streamBubble = bubble('bot', 'AI · thinking…');
+  const p = document.createElement('p');
+  streamBubble.append(p);
+  const trace = [];
+  let text = '';
+  let searches = 0;
+  let rmode = mode();
+  const decoder = new TextDecoder();
+  let buf = '';
+  const reader = res.body.getReader();
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buf += decoder.decode(value, { stream: true });
+    let sep;
+    while ((sep = buf.indexOf('\n\n')) !== -1) {
+      const raw = buf.slice(0, sep);
+      buf = buf.slice(sep + 2);
+      let ev = '', payload = '';
+      for (const line of raw.split('\n')) {
+        if (line.startsWith('event:')) ev = line.slice(6).trim();
+        else if (line.startsWith('data:')) payload += line.slice(5).trim();
+      }
+      if (!payload) continue;
+      let data;
+      try { data = JSON.parse(payload); } catch { continue; }
+      if (ev === 'delta' && typeof data.text === 'string') {
+        text += data.text;
+        p.textContent = text;
+      } else if (ev === 'tool') {
+        trace.push({ tool: data.tool, args: data.args || {} });
+        streamBubble.firstChild.textContent = `AI · ${data.tool}…`;
+      } else if (ev === 'tool_result') {
+        const t = trace.find((t) => t.tool === data.tool && t.ok === undefined);
+        if (t) t.ok = data.ok;
+        if (data.tool === 'search_jobs' && data.ok) searches++;
+      } else if (ev === 'done') {
+        searches = data.searches ?? searches;
+        rmode = data.mode || rmode;
+        text = data.answer || text;
+      } else if (ev === 'error') {
+        throw { hint: data.error || 'Ask failed.' };
+      }
+    }
+  }
+  streamBubble.remove();
+  if (!text) throw { hint: 'Empty stream. Try the non-stream ask or a narrower question.' };
+  return { answer: text, trace, searches, mode: rmode };
+}
+
 async function answer(text) {
   const q = text.trim();
   if (!q) return;
@@ -172,7 +238,7 @@ async function answer(text) {
   remember('user', q);
   if (llmOn) {
     try {
-      const result = await callTool('ask', { question: q, mode: mode(), history: history.slice(0, -1) });
+      const result = await callToolStream(q);
       renderAsk(result);
       remember('assistant', result.answer);
     } catch (e) {

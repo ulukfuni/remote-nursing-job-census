@@ -80,4 +80,76 @@ await atest('complete without key answers 503, no key leaked', async () => {
   assert.equal(called, false);
 });
 
+
+await atest('completeStream parses split chunks and forwards deltas', async () => {
+  const { completeStream } = await import('./llm.mjs');
+  const enc = new TextEncoder();
+  const sse = (obj) => 'data: ' + JSON.stringify(obj) + '\n\n';
+  const frames = [
+    sse({ choices: [{ delta: { tool_calls: [{ index: 0, id: '7', function: { name: 'snap' } }] } }]}),
+    sse({ choices: [{ delta: { tool_calls: [{ index: 0, function: { arguments: '{"mode":' } }] } }]}),
+    sse({ choices: [{ delta: { tool_calls: [{ index: 0, function: { arguments: '"strict"}' } }] } }]}),
+    'data: [DONE]\n\n'
+  ];
+  // split mid-frame to prove chunk-boundary parsing
+  const bytes = frames.map((f) => enc.encode(f));
+  const halves = [];
+  for (const b of bytes) {
+    const mid = Math.max(1, Math.floor(b.length / 2));
+    halves.push(b.slice(0, mid), b.slice(mid));
+  }
+  let i = 0;
+  const body = new ReadableStream({
+    pull(c) {
+      if (i < halves.length) c.enqueue(halves[i++]);
+      else c.close();
+    }
+  });
+  const deltas = [];
+  const out = await completeStream({ messages: [], tools: [] }, {
+    fetchImpl: async () => ({ ok: true, status: 200, body }),
+    cfg: { ...llmConfig(), apiKey: 'x' },
+    onDelta: (t) => deltas.push(t)
+  });
+  assert.deepEqual(out.toolCalls, [{ id: '7', name: 'snap', args: { mode: 'strict' } }]);
+  assert.equal(out.content, '');
+  assert.deepEqual(deltas, []);
+});
+
+await atest('completeStream forwards content tokens', async () => {
+  const { completeStream } = await import('./llm.mjs');
+  const enc = new TextEncoder();
+  const deltas = [];
+  const body = new ReadableStream({
+    start(c) {
+      c.enqueue(enc.encode('data: {"choices":[{"delta":{"content":"48"}}]}\n\n'));
+      c.enqueue(enc.encode('data: {"choices":[{"delta":{"content":"4"}}]}\n\ndata: [DONE]\n\n'));
+      c.close();
+    }
+  });
+  const out = await completeStream({ messages: [], tools: [] }, {
+    fetchImpl: async () => ({ ok: true, status: 200, body }),
+    cfg: { ...llmConfig(), apiKey: 'x' },
+    onDelta: (t) => deltas.push(t)
+  });
+  assert.equal(out.content, '484');
+  assert.deepEqual(deltas, ['48', '4']);
+  assert.deepEqual(out.toolCalls, []);
+});
+
+await atest('ask emits tool, tool_result, delta in order', async () => {
+  const events = [];
+  let calls = 0;
+  const ret = await ask({ question: 'hi' }, {
+    toolDefs: [{ name: 'snapshot_stats' }],
+    runTool: async () => ({ jobs: 1 }),
+    complete: async () => (++calls === 1
+      ? { content: '', toolCalls: [{ id: '1', name: 'snapshot_stats', args: {} }] }
+      : { content: 'one job.', toolCalls: [] }),
+    onEvent: (e) => events.push(e.type)
+  });
+  assert.equal(ret.answer, 'one job.');
+  assert.deepEqual(events, ['tool', 'tool_result', 'delta']);
+});
+
 console.log(`\n${n} llm tests passed`);
