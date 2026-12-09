@@ -323,6 +323,22 @@ fs.rmSync(path.join(dataDir, 'raw', 'google_jobs'), { recursive: true, force: tr
 
 c4.kill();
 fs.rmSync(dataDir, { recursive: true, force: true });
+
+{
+  const { child: c5, port: p5 } = await startServer({ ALLOWED_ORIGIN: 'https://example.com' });
+  const plain = await fetch(`http://127.0.0.1:${p5}/api/status`);
+  assert.equal(plain.headers.get('access-control-allow-origin'), null);
+  console.log(`ok ${++n} - no CORS headers without Origin match`);
+  const allowed = await fetch(`http://127.0.0.1:${p5}/api/status`, { headers: { origin: 'https://example.com' } });
+  assert.equal(allowed.headers.get('access-control-allow-origin'), 'https://example.com');
+  console.log(`ok ${++n} - CORS reflects allowed origin`);
+  const preflight = await fetch(`http://127.0.0.1:${p5}/api/tools/ask`, { method: 'OPTIONS', headers: { origin: 'https://example.com' } });
+  assert.equal(preflight.status, 204);
+  assert.match(preflight.headers.get('access-control-allow-methods'), /POST/);
+  console.log(`ok ${++n} - preflight answers 204`);
+  c5.kill();
+}
+
 llm.close();
 mock.close();
 console.log(`\n${n} server tests passed`);

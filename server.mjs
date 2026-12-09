@@ -15,7 +15,9 @@ import { ask, llmConfig, complete, completeStream } from './llm.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const args = parseArgs(process.argv.slice(2));
 const ROOT = path.resolve(args.root || HERE);
-const PORT = Number(args.port ?? 3000);
+const PORT = Number(args.port ?? process.env.PORT ?? 3000);
+const HOST = args.host || process.env.HOST || '127.0.0.1';
+const ALLOWED_ORIGIN = process.env.ALLOWED_ORIGIN || '';
 const RATE_PER_MIN = Math.max(1, Number(process.env.TOOL_RATE_PER_MIN ?? 30));
 const BODY_MAX = 64 * 1024;
 
@@ -131,7 +133,25 @@ const handlers = {
   ask: (a) => ask(a, { toolDefs: TOOL_DEFS, runTool: runLocalTool })
 };
 
+function cors(req, res) {
+  if (!ALLOWED_ORIGIN) return;
+  const origin = req.headers.origin || '';
+  if (ALLOWED_ORIGIN === '*' || (origin && origin === ALLOWED_ORIGIN)) {
+    res.setHeader('access-control-allow-origin', ALLOWED_ORIGIN === '*' ? '*' : origin);
+    res.setHeader('vary', 'Origin');
+  }
+}
+
 async function handleApi(req, res, url) {
+  cors(req, res);
+  if (req.method === 'OPTIONS') {
+    res.writeHead(204, ALLOWED_ORIGIN ? {
+      'access-control-allow-methods': 'GET, POST, OPTIONS',
+      'access-control-allow-headers': 'content-type'
+    } : {});
+    res.end();
+    return;
+  }
   const ip = req.socket.remoteAddress || 'unknown';
   if (rateLimited(ip)) {
     send(res, 429, { error: `Rate limit exceeded (${RATE_PER_MIN}/min per IP).` });
@@ -239,7 +259,7 @@ const server = http.createServer((req, res) => {
   serveStatic(url.pathname, res);
 });
 
-server.listen(PORT, '127.0.0.1', () => {
+server.listen(PORT, HOST, () => {
   const addr = server.address();
   console.log(`census-tools listening on http://127.0.0.1:${addr.port} root=${ROOT} key=${process.env.SEARCHAPI_API_KEY ? 'on' : 'off'} board=${boardKind() || 'off'}`);
 });
