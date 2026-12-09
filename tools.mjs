@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { search, getApiKey, workMode, parseLocation, toIsoDate, parseRelativeDate, sleep, employerKey } from './lib.mjs';
 import { ENGINES } from './queries.mjs';
-import { loadFirstParty } from './analyze.mjs';
+import { loadFirstParty, loadRecords, windowFilter } from './analyze.mjs';
 
 const ENGINE_NAMES = ENGINES.map((e) => e.engine);
 const ENGINE_PARAMS = Object.fromEntries(ENGINES.map((e) => [e.engine, e.params]));
@@ -160,34 +160,75 @@ function titleJaccard(a, b) {
   return inter / (A.size + B.size - inter);
 }
 
+// .data lives beside results/, never in git. CENSUS_DATA_DIR overrides it
+// (absolute path used as-is, relative resolved against the repo root).
+export function dataRoot(root) {
+  const d = process.env.CENSUS_DATA_DIR || '.data';
+  return path.isAbsolute(d) ? d : path.join(root, d);
+}
+
+function isRnBoard(r) {
+  return /rn\b|registered nurse|lpn|lvn|utilization|case manager|triage|clinical documentation|cdi|telehealth|telenursing|nurse/i.test(r.title) && !/nurse practitioner|\bnp\b|physician assistant|\bpa-c\b/i.test(r.title);
+}
+
 export function boardCheck(root, { title, employer } = {}) {
   if (!title || !employer) {
     const err = new Error('board_check needs title and employer');
     err.code = 400;
     throw err;
   }
-  const board = loadFirstParty(root);
+  const board = loadFirstParty(dataRoot(root));
   if (!board) {
     const snap = readSnapshot(root);
     const fp = snap.first_party;
     return {
       live: false,
-      note: 'No .data/raw/first_party in this deployment; snapshot-level board stats only.',
+      note: 'No board export in this deployment (run npm run board); snapshot-level board stats only.',
       rn_in_window: fp?.rn_in_window ?? null,
       matched: fp?.matched ?? null,
       unmatched: fp?.unmatched ?? null,
       unmatched_titles: fp?.unmatched_titles ?? []
     };
   }
-  const rn = board.records.filter((r) => /rn\b|registered nurse|lpn|lvn|utilization|case manager|triage|clinical documentation|cdi|telehealth|telenursing|nurse/i.test(r.title) && !/nurse practitioner|\bnp\b|physician assistant|\bpa-c\b/i.test(r.title));
+  const rn = board.records.filter(isRnBoard);
   const k = employerKey(employer);
-  const hits = rn.filter((r) => employerKey(r.employer) === k && titleJaccard(r.title, title) >= 0.7);
+  const boardHits = rn
+    .filter((r) => employerKey(r.employer) === k && titleJaccard(r.title, title) >= 0.7)
+    .map((r) => ({ title: r.title, employer: r.employer, posted_at: r.posted_at }))
+    .slice(0, 5);
+  // Full match needs the raw API sweep alongside the board export.
+  const api = loadRecords(dataRoot(root));
+  if (!api.length) {
+    return {
+      live: 'board-only',
+      kind: board.kind,
+      rn_in_window: rn.length,
+      board_matches: boardHits,
+      matched: null,
+      matches: [],
+      note: 'Board export present but no raw API sweep; run npm run census for API-side matching.'
+    };
+  }
+  const w = windowFilter(api);
+  const pool = [...w.kept, ...w.undated];
+  const blocks = new Map();
+  for (const r of pool) {
+    const ek = employerKey(r.employer);
+    if (!ek) continue;
+    if (!blocks.has(ek)) blocks.set(ek, []);
+    blocks.get(ek).push(r);
+  }
+  const hits = (blocks.get(k) || [])
+    .filter((c) => titleJaccard(title, c.title) >= 0.7)
+    .map((c) => ({ title: c.title, employer: c.employer, source: c.source, posted_at: c.posted_at, url: c.url }))
+    .slice(0, 5);
   return {
     live: true,
     kind: board.kind,
     rn_in_window: rn.length,
+    board_matches: boardHits,
     matched: hits.length > 0,
-    matches: hits.map((r) => ({ title: r.title, employer: r.employer, posted_at: r.posted_at })).slice(0, 5)
+    matches: hits
   };
 }
 

@@ -1,6 +1,8 @@
 // Offline server tests: spawn server.mjs on an ephemeral port, exercise
 // snapshot tools without a key, then live search against a mocked SearchApi.
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
 import http from 'node:http';
 import { spawn } from 'node:child_process';
 import path from 'node:path';
@@ -194,6 +196,86 @@ const { child: c3, port: p3 } = await startServer({
 }
 
 c3.kill();
+
+// ---- live board: temp .data with board export + raw API sweep ----------------
+const now = Date.now();
+const iso = (ms) => new Date(ms).toISOString();
+const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'census-data-'));
+fs.mkdirSync(path.join(dataDir, 'raw', 'first_party'), { recursive: true });
+fs.mkdirSync(path.join(dataDir, 'raw', 'google_jobs', 'remote-registered-nurse'), { recursive: true });
+fs.writeFileSync(path.join(dataDir, 'raw', 'first_party', 'jobboardly.json'), JSON.stringify([
+  {
+    id: 1, state: 'published', title: 'Remote Utilization Review RN', company_name: 'Novant Health',
+    location_type: 'remote', location_limits: ['US'], arrangement: 'Full-time',
+    categories: ['Registered Nurse'], salary_min: 80000, salary_max: 95000,
+    salary_schedule: 'yearly', salary_currency: 'USD',
+    published_at: iso(now - 864e5), created_at: iso(now - 432e5), expires_at: iso(now + 2592e6),
+    imported: true, plain_description: 'x', url: 'https://example.com/1', application_link: 'https://example.com/a1'
+  },
+  {
+    id: 2, state: 'published', title: 'Nurse Practitioner - Telehealth', company_name: 'Teladoc Health',
+    location_type: 'remote', location_limits: ['US'], arrangement: 'Full-time',
+    categories: ['Nurse Practitioner'], salary_min: 110000, salary_max: 130000,
+    salary_schedule: 'yearly', salary_currency: 'USD',
+    published_at: iso(now - 864e5), created_at: iso(now - 432e5), expires_at: iso(now + 2592e6),
+    imported: true, plain_description: 'x', url: 'https://example.com/2', application_link: 'https://example.com/a2'
+  }
+]));
+fs.writeFileSync(
+  path.join(dataDir, 'raw', 'google_jobs', 'remote-registered-nurse', 'p1.json'),
+  JSON.stringify({
+    search_metadata: { status: 'Success', created_at: iso(now) },
+    search_parameters: { engine: 'google_jobs', q: 'remote registered nurse' },
+    jobs: [{
+      job_id: 'g1', title: 'Remote Utilization Review RN', company_name: 'Novant Health',
+      location: 'Charlotte, NC', description: 'Fully remote.',
+      detected_extensions: { work_from_home: true, posted_at: '1 day ago', salary: '$80,000 - $95,000 a year' },
+      apply_link: 'https://example.com/apply'
+    }],
+    pagination: {}
+  })
+);
+
+const { child: c4, port: p4 } = await startServer({ SEARCHAPI_API_KEY: '', CENSUS_DATA_DIR: dataDir });
+
+{
+  const { status, json } = await call(p4, 'GET', '/api/status');
+  assert.equal(status, 200);
+  assert.equal(json.board_live, 'jobboardly');
+  console.log(`ok ${++n} - status reports live board kind`);
+}
+
+{
+  const { status, json } = await call(p4, 'POST', '/api/tools/board_check', { title: 'Remote Utilization Review RN', employer: 'Novant Health' });
+  assert.equal(status, 200);
+  assert.equal(json.result.live, true);
+  assert.equal(json.result.rn_in_window, 1);
+  assert.equal(json.result.matched, true);
+  assert.equal(json.result.matches[0].source, 'google_jobs');
+  assert.ok(!('description' in json.result.matches[0]));
+  console.log(`ok ${++n} - board_check matches board job against live API rows`);
+}
+
+{
+  const { status, json } = await call(p4, 'POST', '/api/tools/board_check', { title: 'Staff Nurse', employer: 'Unknown Clinic' });
+  assert.equal(status, 200);
+  assert.equal(json.result.matched, false);
+  console.log(`ok ${++n} - board_check reports unmatched cleanly`);
+}
+
+// Board export without a raw sweep degrades to board-only, not snapshot.
+fs.rmSync(path.join(dataDir, 'raw', 'google_jobs'), { recursive: true, force: true });
+{
+  const { status, json } = await call(p4, 'POST', '/api/tools/board_check', { title: 'Remote Utilization Review RN', employer: 'Novant Health' });
+  assert.equal(status, 200);
+  assert.equal(json.result.live, 'board-only');
+  assert.equal(json.result.matched, null);
+  assert.equal(json.result.board_matches.length, 1);
+  console.log(`ok ${++n} - board_check degrades to board-only without raw sweep`);
+}
+
+c4.kill();
+fs.rmSync(dataDir, { recursive: true, force: true });
 llm.close();
 mock.close();
 console.log(`\n${n} server tests passed`);

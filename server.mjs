@@ -8,6 +8,8 @@ import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { TOOL_DEFS, snapshotStats, salaryStats, boardCheck, searchJobs, budgetStatus } from './tools.mjs';
+import { dataRoot } from './tools.mjs';
+import { loadFirstParty } from './analyze.mjs';
 import { ask, llmConfig } from './llm.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -73,6 +75,15 @@ function readBody(req) {
     req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
     req.on('error', reject);
   });
+}
+
+function boardKind() {
+  try {
+    const b = loadFirstParty(dataRoot(ROOT));
+    return b ? b.kind : false;
+  } catch {
+    return false;
+  }
 }
 
 function serveStatic(reqPath, res) {
@@ -142,6 +153,7 @@ async function handleApi(req, res, url) {
       key_configured: Boolean(process.env.SEARCHAPI_API_KEY),
       llm_configured: Boolean(process.env.LLM_API_KEY || llmConfig().apiKey),
       llm_model: process.env.LLM_API_KEY ? llmConfig().model : null,
+      board_live: boardKind(),
       budget: budgetStatus(),
       rate_per_min_per_ip: RATE_PER_MIN
     });
@@ -186,5 +198,5 @@ const server = http.createServer((req, res) => {
 
 server.listen(PORT, '127.0.0.1', () => {
   const addr = server.address();
-  console.log(`census-tools listening on http://127.0.0.1:${addr.port} root=${ROOT} key=${process.env.SEARCHAPI_API_KEY ? 'on' : 'off'}`);
+  console.log(`census-tools listening on http://127.0.0.1:${addr.port} root=${ROOT} key=${process.env.SEARCHAPI_API_KEY ? 'on' : 'off'} board=${boardKind() || 'off'}`);
 });

@@ -27,7 +27,21 @@ talks to the same tools.
 
 - `snapshot_stats {mode}` — headline counts (strict 484 / broad 746), freshness, overlap, top states/employers. Cite these, never invent totals.
 - `salary_stats {mode}` — disclosure + medians per engine. Medians describe disclosed postings only.
-- `board_check {title, employer}` — employer-key + title Jaccard ≥ 0.7 match against in-window RN board jobs when `.data/raw/first_party` exists; otherwise snapshot-level fallback (`live: false`, 40 RN / 15 / 25).
+- `board_check {title, employer}` — employer-key + title Jaccard ≥ 0.7.
+  - `live: true`: board export **and** raw API sweep present; `matches` are API-side cards, `matched` means surfaced.
+  - `live: 'board-only'`: board export without a raw sweep; `board_matches` only, `matched: null`.
+  - `live: false`: no board export; snapshot fallback (40 RN / 15 / 25).
+
+The data dir is `CENSUS_DATA_DIR` (absolute as-is, relative against the repo
+root, default `.data`); `/api/status` reports `board_live`
+(`jobboardly` | `public_feed` | `false`). To go live:
+
+```sh
+cp .env.example .env   # set JOBBOARDLY_API_KEY
+npm run board           # .data/raw/first_party/jobboardly.json
+npm run census          # .data/raw/* (optional, enables API-side matching)
+npm run serve           # status shows board_live: jobboardly
+```
 - `search_jobs {q, engines?, maxPages?}` — live search, trimmed cards only (`source,title,employer,city,state,salary_text,posted_at,posted_text,url,work`). **No descriptions** are stored or returned. Defaults: all 4 engines, 1 page each (≤ 4 requests).
 
 ## Ask (LLM loop)
