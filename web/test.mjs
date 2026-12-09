@@ -46,11 +46,20 @@ globalThis.document = {
 };
 
 const json = JSON.parse(fs.readFileSync(path.join(here, 'public', 'data', 'snapshot-2026-12-05.json'), 'utf8'));
-globalThis.fetch = async () => ({ ok: true, json: async () => json });
+const JOBS = [
+  { title: 'Remote Utilization Review RN', employer: 'Novant Health', city: 'Charlotte', state: 'NC', salary_text: '$80,000 - $95,000 a year', posted_at: '2026-12-04T00:00:00.000Z', posted_text: '1 day ago', source: 'google_jobs', query: 'remote-rn', url: 'https://example.com/a', work: 'remote', employment: 'Full-time' },
+  { title: 'Telehealth Registered Nurse', employer: 'Included Health', city: null, state: null, salary_text: '', posted_at: null, posted_text: '2 days ago', source: 'indeed_jobs', query: 'telehealth-nurse', url: 'https://example.com/b', work: 'remote', employment: '' },
+  { title: 'Registered Nurse - Med Surg', employer: 'Atrium Health', city: 'Charlotte', state: 'NC', salary_text: '', posted_at: null, posted_text: '5 days ago', source: 'indeed_jobs', query: 'remote-rn', url: 'https://example.com/c', work: 'on_site', employment: '' }
+];
+globalThis.fetch = async (url) => {
+  const u = String(url);
+  if (u.includes('/api/jobs')) return { ok: true, json: async () => JOBS };
+  if (u.includes('/api/refresh')) return { ok: true, json: async () => ({ status: 'done', requests: 48, jobs: 3, finishedAt: Date.now(), nextAllowedInSec: 0 }) };
+  return { ok: true, json: async () => json };
+};
 globalThis.document.querySelectorAll = () => [];
 
 await import('./src/main.js');
-const { routeQuery, cleanQuery } = await import('./src/assistant.js');
 await new Promise((r) => setTimeout(r, 50)); // let boot() finish
 
 let n = 0;
@@ -92,62 +101,43 @@ test('state filter narrows list', () => {
   assert.ok(byId.get('list-states').children.length > 1);
 });
 
-test('router: pay questions use salary_stats', () => {
-  const r = routeQuery('which engine discloses pay best?');
-  assert.equal(r.tool, 'salary_stats');
-  assert.equal(r.args.mode, 'strict');
+
+test('jobs table renders live rows with links', () => {
+  const rows = byQuery.get('#tbl-jobs tbody').children;
+  assert.equal(rows.length, 3);
+  const firstLink = rows[0].children[0].children[0];
+  assert.equal(firstLink.textContent, 'Remote Utilization Review RN');
+  assert.equal(firstLink.href, 'https://example.com/a');
+  assert.match(byId.get('jobs-count').textContent, /Showing 3 of 3/);
 });
 
-test('router: live wording uses search_jobs with cleaned query', () => {
-  const r = routeQuery('please find me remote RN jobs');
-  assert.equal(r.tool, 'search_jobs');
-  assert.ok(r.args.q.length > 0 && r.args.q.length <= 80);
-  assert.ok(!/^(please|find)/i.test(r.args.q));
+test('jobs filters narrow by text, source, and remoteness', () => {
+  byId.get('f-q').value = 'telehealth';
+  byId.get('f-q')._fire('input');
+  assert.equal(byQuery.get('#tbl-jobs tbody').children.length, 1);
+  byId.get('f-q').value = '';
+  byId.get('f-q')._fire('input');
+  byId.get('f-source').value = 'indeed_jobs';
+  byId.get('f-source')._fire('input');
+  assert.equal(byQuery.get('#tbl-jobs tbody').children.length, 2);
+  byId.get('f-source').value = '';
+  byId.get('f-source')._fire('input');
+  byId.get('f-state').value = 'NC';
+  byId.get('f-state')._fire('input');
+  assert.equal(byQuery.get('#tbl-jobs tbody').children.length, 2);
+  byId.get('f-state').value = '';
+  byId.get('f-state')._fire('input');
+  byId.get('f-remote').checked = true;
+  byId.get('f-remote')._fire('input');
+  assert.equal(byQuery.get('#tbl-jobs tbody').children.length, 2);
+  byId.get('f-remote').checked = false;
+  byId.get('f-remote')._fire('input');
+  assert.equal(byQuery.get('#tbl-jobs tbody').children.length, 3);
 });
 
-test('router: counts default to snapshot_stats, broad keyword wins', () => {
-  assert.equal(routeQuery('how many strict remote postings?').tool, 'snapshot_stats');
-  assert.equal(routeQuery('broad universe totals', 'strict').args.mode, 'broad');
-});
-
-test('router: empty live query falls back to default', () => {
-  const r = routeQuery('search', 'broad');
-  assert.equal(r.tool, 'search_jobs');
-  assert.equal(r.args.q, 'remote registered nurse');
-  assert.equal(cleanQuery('x'.repeat(200)).length, 80);
-});
-
-
-test('chat streams tool events and deltas to a sourced answer', async () => {
-  const enc = new TextEncoder();
-  const sse = (obj) => 'data: ' + JSON.stringify(obj) + '\n\n';
-  const frames = [
-    sse({ eventSkip: 0 }),
-    'event: tool\ndata: ' + JSON.stringify({ tool: 'snapshot_stats', args: { mode: 'strict' } }) + '\n\n',
-    'event: tool_result\ndata: ' + JSON.stringify({ tool: 'snapshot_stats', ok: true }) + '\n\n',
-    'event: delta\ndata: ' + JSON.stringify({ text: '48' }) + '\n\n',
-    'event: delta\ndata: ' + JSON.stringify({ text: '4' }) + '\n\n',
-    'event: done\ndata: ' + JSON.stringify({ answer: '484', trace: [{ tool: 'snapshot_stats', args: {}, ok: true }], searches: 0, mode: 'strict' }) + '\n\n'
-  ];
-  const { callToolStream } = await import('./src/chat.js');
-  globalThis.fetch = async (url) => {
-    if (String(url).includes('/api/status')) return { ok: false };
-    return {
-      ok: true,
-      body: new ReadableStream({
-        start(c) {
-          for (const f of frames) c.enqueue(enc.encode(f));
-          c.close();
-        }
-      })
-    };
-  };
-  const result = await callToolStream('how many?');
-  assert.equal(result.answer, '484');
-  assert.equal(result.trace.length, 1);
-  assert.equal(result.trace[0].tool, 'snapshot_stats');
-  assert.equal(result.searches, 0);
-  assert.ok(byId.get('thread').children.length > 0);
+test('sweep button and status render from refresh state', () => {
+  assert.ok(byId.get('sweep-go'));
+  assert.match(byId.get('sweep-status').textContent, /48/);
 });
 
 await new Promise((r) => setTimeout(r, 50));

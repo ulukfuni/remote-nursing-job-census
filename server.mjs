@@ -1,16 +1,14 @@
 #!/usr/bin/env node
-// Chatbot tool server. Dependency-free (node:http only).
-// The SearchApi key stays server-side: set SEARCHAPI_API_KEY in the
-// environment or launch with `node --env-file-if-exists=.env server.mjs`.
-// Keyed tools answer 503 when no key is configured; snapshot tools always work.
+// Jobs dashboard server. Dependency-free (node:http only).
+// One button (POST /api/refresh) runs the full census sweep server-side;
+// the SearchApi key stays server-side (env or .env) and is never exposed.
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
+import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { TOOL_DEFS, snapshotStats, salaryStats, boardCheck, searchJobs, budgetStatus } from './tools.mjs';
-import { dataRoot } from './tools.mjs';
-import { loadFirstParty } from './analyze.mjs';
-import { ask, llmConfig, complete, completeStream } from './llm.mjs';
+import { TOOL_DEFS, snapshotStats, salaryStats, boardCheck, budgetStatus, budgetCheck, dataRoot, refreshCaps, refreshEstimate, trimJob } from './tools.mjs';
+import { loadFirstParty, loadRecords } from './analyze.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const args = parseArgs(process.argv.slice(2));
@@ -105,33 +103,97 @@ function serveStatic(reqPath, res) {
 }
 
 // ---- dispatch ------------------------------------------------------------------
-async function runLocalTool(name, toolArgs) {
-  if (name === 'ask') {
-    const err = new Error('Nested ask calls are not allowed');
-    err.code = 400;
-    throw err;
-  }
-  const fn = {
-    snapshot_stats: (a) => snapshotStats(ROOT, a),
-    salary_stats: (a) => salaryStats(ROOT, a),
-    board_check: (a) => boardCheck(ROOT, a),
-    search_jobs: (a) => searchJobs(a)
-  }[name];
-  if (!fn) {
-    const err = new Error(`Unknown tool ${name}`);
-    err.code = 404;
-    throw err;
-  }
-  return fn(toolArgs);
-}
-
 const handlers = {
   snapshot_stats: (a) => snapshotStats(ROOT, a),
   salary_stats: (a) => salaryStats(ROOT, a),
-  board_check: (a) => boardCheck(ROOT, a),
-  search_jobs: (a) => searchJobs(a),
-  ask: (a) => ask(a, { toolDefs: TOOL_DEFS, runTool: runLocalTool })
+  board_check: (a) => boardCheck(ROOT, a)
 };
+
+// ---- refresh: one button, one rate-limited sweep --------------------------------
+let refresh = { status: 'idle', startedAt: null, finishedAt: null, requests: null, jobs: null, error: null };
+
+function refreshStatus() {
+  const caps = refreshCaps();
+  const now = Date.now();
+  const nextAllowedInSec = refresh.finishedAt
+    ? Math.max(0, Math.ceil((refresh.finishedAt + caps.minIntervalSec * 1000 - now) / 1000))
+    : 0;
+  return { ...refresh, minIntervalSec: caps.minIntervalSec, nextAllowedInSec };
+}
+
+function runChild(script, args) {
+  return new Promise((resolve) => {
+    const child = spawn(process.execPath, [script, ...args], { cwd: ROOT, env: process.env });
+    let err = '';
+    child.stderr.on('data', (d) => { err += d; });
+    child.on('exit', (code) => resolve({ code: code ?? 1, err: err.slice(-500) }));
+    refresh.child = child;
+  });
+}
+
+function countRawPages(dir) {
+  let n = 0;
+  const walk = (d) => {
+    for (const f of fs.readdirSync(d, { withFileTypes: true })) {
+      const p = path.join(d, f.name);
+      if (f.isDirectory()) walk(p);
+      else if (f.name.endsWith('.json')) n++;
+    }
+  };
+  try { walk(path.join(dir, 'raw')); } catch { /* no sweep yet */ }
+  return n;
+}
+
+async function startRefresh() {
+  if (!process.env.SEARCHAPI_API_KEY) {
+    const err = new Error('SEARCHAPI_API_KEY not configured on this server');
+    err.code = 503;
+    throw err;
+  }
+  if (refresh.status === 'running') {
+    const err = new Error('A sweep is already running');
+    err.code = 409;
+    throw err;
+  }
+  const caps = refreshCaps();
+  if (refresh.finishedAt && Date.now() - refresh.finishedAt < caps.minIntervalSec * 1000) {
+    const err = new Error(`Rate limited: next sweep in ${refreshStatus().nextAllowedInSec}s`);
+    err.code = 429;
+    throw err;
+  }
+  // Charge the worst case up front against the hourly SearchApi budget.
+  budgetCheck(refreshEstimate());
+  refresh = { status: 'running', startedAt: Date.now(), finishedAt: null, requests: null, jobs: null, error: null, child: null };
+  const dir = dataRoot(ROOT);
+  const delay = String(caps.delayMs);
+  const sweepArgs = ['census.mjs', '--out', dir, '--delay', delay];
+  if (caps.maxPages) sweepArgs.push('--max-pages', String(caps.maxPages));
+  const timer = setTimeout(() => {
+    try { refresh.child?.kill('SIGKILL'); } catch { /* already exited */ }
+  }, caps.timeoutMs);
+  if (timer.unref) timer.unref();
+  (async () => {
+    try {
+      const sweep = await runChild(sweepArgs[0], sweepArgs.slice(1));
+      if (sweep.code !== 0) throw new Error(`census failed: ${sweep.err || 'exit ' + sweep.code}`);
+      const analysis = await runChild('analyze.mjs', [dir]);
+      if (analysis.code !== 0) throw new Error(`analyze failed: ${analysis.err || 'exit ' + analysis.code}`);
+      const records = loadRecords(dir).map(trimJob);
+      fs.writeFileSync(path.join(dir, 'jobs.json'), JSON.stringify(records));
+      refresh.requests = countRawPages(dir);
+      refresh.jobs = records.length;
+      refresh.status = 'done';
+    } catch (e) {
+      refresh.status = 'error';
+      refresh.error = e.message || 'Refresh failed';
+    } finally {
+      clearTimeout(timer);
+      refresh.finishedAt = Date.now();
+      refresh.child = null;
+    }
+  })();
+  return refreshStatus();
+}
 
 function cors(req, res) {
   if (!ALLOWED_ORIGIN) return;
@@ -171,55 +233,48 @@ async function handleApi(req, res, url) {
     send(res, 200, {
       snapshot: '2026-12-05',
       key_configured: Boolean(process.env.SEARCHAPI_API_KEY),
-      llm_configured: Boolean(process.env.LLM_API_KEY || llmConfig().apiKey),
-      llm_model: process.env.LLM_API_KEY ? llmConfig().model : null,
       board_live: boardKind(),
+      refresh: refreshStatus(),
       budget: budgetStatus(),
       rate_per_min_per_ip: RATE_PER_MIN
     });
     return;
   }
-  if (req.method === 'POST' && url.pathname === '/api/tools/ask/stream') {
-    let sbody;
-    try {
-      sbody = JSON.parse(await readBody(req));
-    } catch (e) {
-      send(res, e.code === 413 ? 413 : 400, { error: 'Invalid JSON body' });
+  if (url.pathname === '/api/refresh') {
+    if (req.method === 'GET') {
+      send(res, 200, refreshStatus());
       return;
     }
-    const sargs = sbody?.arguments ?? sbody ?? {};
-    res.writeHead(200, { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-store', connection: 'keep-alive' });
-    const sendEv = (type, data) => {
-      try { res.write(`event: ${type}\ndata: ${JSON.stringify(data)}\n\n`); } catch { /* client gone */ }
-    };
-    let closed = false;
-    req.on('close', () => { closed = true; });
-    const cfg = llmConfig();
-    sendEv('start', { mode: sargs.mode || 'strict' });
-    try {
-      const completeWithFallback = async (m) => {
-        const onDelta = (text) => { if (!closed) sendEv('delta', { text }); };
-        try {
-          return await completeStream(m, { fetchImpl: fetch, cfg, onDelta });
-        } catch (e) {
-          if (e.code === 503 || closed) throw e;
-          const r = await complete(m, { cfg });
-          onDelta(r.content);
-          return r;
-        }
-      };
-      const result = await ask(sargs, {
-        toolDefs: TOOL_DEFS,
-        runTool: runLocalTool,
-        cfg,
-        complete: completeWithFallback,
-        onEvent: (ev) => { if (!closed && (ev.type === 'tool' || ev.type === 'tool_result')) sendEv(ev.type, ev); }
-      });
-      if (!closed) sendEv('done', result);
-    } catch (e) {
-      if (!closed) sendEv('error', { error: e.message || 'Ask failed' });
+    if (req.method === 'POST') {
+      try {
+        await readBody(req).catch(() => '{}');
+        send(res, 202, await startRefresh());
+      } catch (e) {
+        const status = Number.isInteger(e.code) && e.code >= 400 && e.code < 600 ? e.code : 500;
+        send(res, status, { error: e.message || 'Refresh failed' });
+      }
+      return;
     }
-    res.end();
+    send(res, 405, { error: 'Method not allowed' });
+    return;
+  }
+  if (req.method === 'GET' && url.pathname === '/api/jobs') {
+    const file = path.join(dataRoot(ROOT), 'jobs.json');
+    if (!fs.existsSync(file)) {
+      send(res, 404, { error: 'No live sweep yet. POST /api/refresh to run one.' });
+      return;
+    }
+    res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
+    res.end(fs.readFileSync(file, 'utf8'));
+    return;
+  }
+  if (req.method === 'GET' && url.pathname === '/api/report') {
+    const file = path.join(dataRoot(ROOT), 'report.json');
+    if (!fs.existsSync(file)) {
+      send(res, 404, { error: 'No live sweep yet. POST /api/refresh to run one.' });
+      return;
+    }
+    send(res, 200, fs.readFileSync(file, 'utf8'));
     return;
   }
   const m = url.pathname.match(/^\/api\/tools\/([a-z_]+)$/);

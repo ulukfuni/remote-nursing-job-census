@@ -1,210 +1,100 @@
-// Answer evals: scripted mock-LLM cases through the real ask() loop with
-// real local tools, plus a grounding checker with negative controls.
-// Offline, deterministic, no API keys. Fails the build on ungrounded answers.
+// Pipeline-consistency evals: the files a refresh writes (jobs.json,
+// report.json) must agree with an independent recomputation from raw/.
+// Offline, deterministic, no keys. Catches stale/missing outputs and
+// wiring errors between the collector, analyzer, and server.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
-import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
-
-// Offline mocks first: lib.mjs reads SEARCHAPI_API_URL at import time.
-process.env.SEARCHAPI_API_KEY = 'test-key';
-process.env.TOOL_DELAY_MS = '10';
-const mockSearch = http.createServer((req, res) => {
-  res.writeHead(200, { 'content-type': 'application/json' });
-  res.end(JSON.stringify({
-    search_metadata: { status: 'Success', created_at: new Date().toISOString() },
-    search_parameters: {},
-    jobs: [
-      {
-        job_id: 'e1', title: 'Remote Utilization Review RN', company_name: 'Novant Health',
-        location: 'Charlotte, NC', description: 'Fully remote.',
-        detected_extensions: { work_from_home: true, posted_at: '1 day ago', salary: '$80,000 - $95,000 a year' },
-        apply_link: 'https://example.com/apply-1'
-      }
-    ],
-    pagination: {}
-  }));
-});
-await new Promise((r) => mockSearch.listen(0, '127.0.0.1', r));
-process.env.SEARCHAPI_API_URL = `http://127.0.0.1:${mockSearch.address().port}/api/v1/search`;
-
-const { snapshotStats, salaryStats, boardCheck, searchJobs } = await import('./tools.mjs');
-const { ask } = await import('./llm.mjs');
+const { loadRecords, dedupe, fuzzyComponents, windowFilter, computeMetrics, firstPartyMetrics, loadFirstParty } = await import('./analyze.mjs');
+const { employerKey, titleKey, stateKey } = await import('./lib.mjs');
+const { trimJob, boardCheck } = await import('./tools.mjs');
 
 let n = 0;
 function test(name, fn) { fn(); n++; console.log(`ok ${n} - ${name}`); }
-async function atest(name, fn) { await fn(); n++; console.log(`ok ${n} - ${name}`); }
 
-// ---- grounding checker ------------------------------------------------------
-// Every significant number, every URL, and the source label in the answer
-// must be backed by the tool outputs the loop actually saw.
-export function checkGrounding(answer, outputs) {
-  const violations = [];
-  const raw = JSON.stringify(outputs);
-  const text = raw.replace(/,/g, '').replace(/\$/g, '');
-  for (const m of String(answer).matchAll(/\$?(\d[\d,]*)(k)?(%?)/gi)) {
-    const digits = m[1].replace(/,/g, '');
-    const significant = m[3] === '%' || m[0].includes('$') || m[2] || digits.length >= 3;
-    if (!significant) continue;
-    const val = m[2] ? String(Number(digits) * 1000) : digits;
-    if (!text.includes(val)) violations.push(`number ${m[0]} not grounded in tool output`);
-  }
-  for (const u of String(answer).match(/https?:\/\/[^\s)>\]]+/g) || []) {
-    if (!raw.includes(u)) violations.push(`url ${u} not grounded in tool output`);
-  }
-  if (!/snapshot|live|20\d\d-\d\d-\d\d/i.test(answer)) {
-    violations.push('answer names no source (snapshot/live/date)');
-  }
-  return { ok: violations.length === 0, violations };
+// ---- fixture sweep: documented shapes, fixed window ---------------------------
+const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'census-eval-'));
+for (const [engine, file] of [['google_jobs', 'google'], ['indeed_jobs', 'indeed'], ['linkedin_jobs', 'linkedin'], ['ziprecruiter_jobs', 'zip']]) {
+  const dir = path.join(dataDir, 'raw', engine, 'remote-registered-nurse');
+  fs.mkdirSync(dir, { recursive: true });
+  fs.copyFileSync(path.join(ROOT, 'fixtures', `${file}.json`), path.join(dir, 'p1.json'));
 }
+fs.mkdirSync(path.join(dataDir, 'raw', 'first_party'), { recursive: true });
+fs.copyFileSync(path.join(ROOT, 'fixtures', 'jobboardly.json'), path.join(dataDir, 'raw', 'first_party', 'jobboardly.json'));
 
-function scripted(responses) {
-  let i = 0;
-  return async () => {
-    if (i >= responses.length) throw new Error('mock LLM script exhausted');
-    return responses[i++];
-  };
-}
+const NOW = new Date('2026-12-05T12:00:00.000Z').getTime();
+const records = loadRecords(dataDir);
+const { kept: inWindow } = windowFilter(records, { now: NOW });
+const remoteRows = inWindow.filter((r) => r.work.mode === 'remote');
 
-const runTool = async (name, args) => ({
-  snapshot_stats: (a) => snapshotStats(ROOT, a),
-  salary_stats: (a) => salaryStats(ROOT, a),
-  board_check: (a) => boardCheck(ROOT, a),
-  search_jobs: (a) => searchJobs(a)
-}[name](args));
+// Independent strict count: same key formula, separate aggregation path.
+const strictKeys = new Set(
+  remoteRows.map((r) => `${employerKey(r.employer)}|${titleKey(r.title)}|${stateKey(r.location)}`)
+);
 
-// ---- checker unit tests (negative controls) -----------------------------------
-test('checker passes a grounded answer', () => {
-  const r = checkGrounding('484 strict remote postings (snapshot 2026-12-05).', [{ jobs: 484, snapshot: '2026-12-05T00:00:00Z' }]);
-  assert.deepEqual(r, { ok: true, violations: [] });
+// What the server writes after a sweep.
+const jobs = records.map(trimJob);
+fs.writeFileSync(path.join(dataDir, 'jobs.json'), JSON.stringify(jobs));
+const strict = computeMetrics(records, { mode: 'strict', root: dataDir, now: NOW });
+const loose = computeMetrics(records, { mode: 'loose', root: dataDir, now: NOW });
+const firstParty = firstPartyMetrics(records, dataDir, { now: NOW, days: 7 });
+const report = { strict, loose, first_party: firstParty };
+fs.writeFileSync(path.join(dataDir, 'report.json'), JSON.stringify(report));
+const readJobs = JSON.parse(fs.readFileSync(path.join(dataDir, 'jobs.json'), 'utf8'));
+const readReport = JSON.parse(fs.readFileSync(path.join(dataDir, 'report.json'), 'utf8'));
+
+test('jobs.json carries no descriptions', () => {
+  assert.ok(readJobs.length > 0);
+  assert.ok(readJobs.every((r) => !('description' in r)), 'descriptions must never be stored');
 });
 
-test('checker rejects an invented count', () => {
-  const r = checkGrounding('There are 999 jobs (snapshot 2026-12-05).', [{ jobs: 484 }]);
-  assert.equal(r.ok, false);
-  assert.ok(r.violations.some((v) => v.includes('999')));
+test('every job row is linkable and attributable', () => {
+  for (const r of readJobs) {
+    assert.ok(r.title, 'title');
+    assert.ok(r.url, `url for ${r.title}`);
+    assert.ok(r.source, `source for ${r.title}`);
+    assert.ok(r.work, `work mode for ${r.title}`);
+  }
 });
 
-test('checker rejects an invented link', () => {
-  const r = checkGrounding('Apply at https://evil.example/x (snapshot).', [{ jobs: 1 }]);
-  assert.equal(r.ok, false);
-  assert.ok(r.violations.some((v) => v.includes('https://evil.example/x')));
+test('jobs.json covers every raw row', () => {
+  assert.equal(readJobs.length, records.length);
 });
 
-test('checker rejects an unlabeled answer', () => {
-  const r = checkGrounding('484 postings.', [{ jobs: 484 }]);
-  assert.equal(r.ok, false);
-  assert.ok(r.violations.some((v) => v.includes('source')));
+test('report strict counts match independent recomputation', () => {
+  assert.equal(readReport.strict.totals.remote_rows, remoteRows.length);
+  assert.equal(readReport.strict.totals.remote_jobs, strictKeys.size);
+  assert.equal(readReport.strict.totals.remote_jobs, dedupe(remoteRows, 'strict').size);
 });
 
-test('checker ignores small generic numbers', () => {
-  const r = checkGrounding('Top 3 employers (snapshot).', [{ jobs: 484 }]);
-  assert.equal(r.ok, true);
+test('report fuzzy count matches second pass', () => {
+  const inclusive = inWindow.filter((r) => r.work.mode === 'remote' || r.work.mode === 'likely_remote');
+  assert.equal(readReport.strict.broad.fuzzy_jobs, fuzzyComponents(inclusive, 0.75));
 });
 
-// ---- loop integration cases ---------------------------------------------------
-const collected = [];
-const recordingRunTool = async (name, args) => {
-  const result = await runTool(name, args);
-  collected.push({ tool: name, result });
-  return result;
-};
-
-await atest('eval: headline count is grounded', async () => {
-  collected.length = 0;
-  const complete = scripted([
-    { content: '', toolCalls: [{ id: '1', name: 'snapshot_stats', args: { mode: 'strict' } }] },
-    { content: '484 strict remote postings (snapshot 2026-12-05).', toolCalls: [] }
-  ]);
-  const out = await ask({ question: 'how many strict postings?' }, {
-    toolDefs: [{ name: 'snapshot_stats' }], runTool: recordingRunTool, complete
-  });
-  assert.equal(collected.length, 1);
-  const check = checkGrounding(out.answer, collected.map((c) => c.result));
-  assert.deepEqual(check.violations, [], check.violations.join('; '));
-  assert.equal(check.ok, true);
+test('report requests match raw files on disk', () => {
+  assert.equal(readReport.strict.requests.pages, 4);
 });
 
-await atest('eval: pay claim is grounded', async () => {
-  collected.length = 0;
-  const complete = scripted([
-    { content: '', toolCalls: [{ id: '1', name: 'salary_stats', args: { mode: 'strict' } }] },
-    { content: 'Indeed discloses 97% with median $88,400 (snapshot 2026-12-05).', toolCalls: [] }
-  ]);
-  const out = await ask({ question: 'which engine discloses pay best?' }, {
-    toolDefs: [{ name: 'salary_stats' }], runTool: recordingRunTool, complete
-  });
-  const check = checkGrounding(out.answer, collected.map((c) => c.result));
-  assert.deepEqual(check.violations, [], check.violations.join('; '));
-});
-
-await atest('eval: live recommendation links a real card', async () => {
-  collected.length = 0;
-  const complete = scripted([
-    { content: '', toolCalls: [{ id: '1', name: 'search_jobs', args: { q: 'remote rn' } }] },
-    { content: 'Live: Remote Utilization Review RN — https://example.com/apply-1 (live).', toolCalls: [] }
-  ]);
-  const out = await ask({ question: 'search live remote rn jobs' }, {
-    toolDefs: [{ name: 'search_jobs' }], runTool: recordingRunTool, complete
-  });
-  assert.ok(out.searches >= 1);
-  const check = checkGrounding(out.answer, collected.map((c) => c.result));
-  assert.deepEqual(check.violations, [], check.violations.join('; '));
-});
-
-await atest('eval: board verdict matches live data', async () => {
-  const now = Date.now();
-  const iso = (ms) => new Date(ms).toISOString();
-  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'census-eval-'));
-  fs.mkdirSync(path.join(dataDir, 'raw', 'first_party'), { recursive: true });
-  fs.mkdirSync(path.join(dataDir, 'raw', 'google_jobs', 'remote-registered-nurse'), { recursive: true });
-  const board = [{
-    id: 1, state: 'published', title: 'Remote Utilization Review RN', company_name: 'Novant Health',
-    location_type: 'remote', location_limits: ['US'], arrangement: 'Full-time',
-    categories: ['Registered Nurse'], salary_min: 80000, salary_max: 95000,
-    salary_schedule: 'yearly', salary_currency: 'USD',
-    published_at: iso(now - 864e5), created_at: iso(now - 432e5), expires_at: iso(now + 2592e6),
-    imported: true, plain_description: 'x', url: 'https://example.com/1', application_link: 'https://example.com/a1'
-  }];
-  fs.writeFileSync(path.join(dataDir, 'raw', 'first_party', 'jobboardly.json'), JSON.stringify(board));
-  fs.writeFileSync(
-    path.join(dataDir, 'raw', 'google_jobs', 'remote-registered-nurse', 'p1.json'),
-    JSON.stringify({
-      search_metadata: { status: 'Success', created_at: iso(now) },
-      search_parameters: { engine: 'google_jobs', q: 'remote registered nurse' },
-      jobs: [{
-        job_id: 'g1', title: 'Remote Utilization Review RN', company_name: 'Novant Health',
-        location: 'Charlotte, NC', description: 'Fully remote.',
-        detected_extensions: { work_from_home: true, posted_at: '1 day ago', salary: '$80,000 - $95,000 a year' },
-        apply_link: 'https://example.com/apply'
-      }],
-      pagination: {}
-    })
-  );
+test('board RN job matches sweep rows end to end', async () => {
+  const board = loadFirstParty(dataDir, { now: NOW });
+  assert.ok(board && board.kind === 'jobboardly');
   const prev = process.env.CENSUS_DATA_DIR;
-  process.env.CENSUS_DATA_DIR = dataDir;
+  process.env.CENSUS_DATA_DIR = dataDir; // absolute: used as-is
   try {
-    collected.length = 0;
-    const complete = scripted([
-      { content: '', toolCalls: [{ id: '1', name: 'board_check', args: { title: 'Remote Utilization Review RN', employer: 'Novant Health' } }] },
-      { content: 'Surfaced: matched Novant Health on google_jobs (live).', toolCalls: [] }
-    ]);
-    const out = await ask({ question: 'was this board job surfaced?' }, {
-      toolDefs: [{ name: 'board_check' }], runTool: recordingRunTool, complete
-    });
-    assert.equal(collected[0].result.matched, true);
-    const check = checkGrounding(out.answer, collected.map((c) => c.result));
-    assert.deepEqual(check.violations, [], check.violations.join('; '));
+    const out = await boardCheck(ROOT, { title: 'Remote Utilization Review RN', employer: 'Novant Health' });
+    assert.equal(out.live, true);
+    assert.equal(out.matched, true);
+    assert.equal(out.matches[0].source, 'google_jobs');
   } finally {
     if (prev === undefined) delete process.env.CENSUS_DATA_DIR;
     else process.env.CENSUS_DATA_DIR = prev;
-    fs.rmSync(dataDir, { recursive: true, force: true });
   }
 });
 
-mockSearch.close();
+fs.rmSync(dataDir, { recursive: true, force: true });
 console.log(`\n${n} eval tests passed`);

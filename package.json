@@ -9,7 +9,7 @@
     "node": ">=22.9"
   },
   "scripts": {
-    "test": "node test.mjs && node test-collector.mjs && node test-first-party.mjs && node server.test.mjs && node llm.test.mjs && node eval-answers.mjs",
+    "test": "node test.mjs && node test-collector.mjs && node test-first-party.mjs && node server.test.mjs && node eval-answers.mjs",
     "check": "for f in *.mjs; do node --check \"$f\"; done",
     "plan": "node census.mjs --plan",
     "demo": "node demo.mjs",

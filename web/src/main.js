@@ -231,6 +231,7 @@ function render() {
   renderGeo();
   renderBoard();
   renderFinePrint();
+  bootJobs();
 }
 
 async function boot() {
@@ -257,3 +258,126 @@ async function boot() {
 }
 
 boot();
+
+// ---- live jobs ---------------------------------------------------------------
+let liveJobs = [];
+
+function jobMatches(r) {
+  const q = ($('f-q').value || '').trim().toLowerCase();
+  if (q && !((r.title || '') + ' ' + (r.employer || '')).toLowerCase().includes(q)) return false;
+  const src = $('f-source').value || '';
+  if (src && r.source !== src) return false;
+  const st = ($('f-state').value || '').trim().toUpperCase();
+  if (st && (r.state || '').toUpperCase() !== st) return false;
+  if ($('f-remote') && $('f-remote').checked && r.work !== 'remote') return false;
+  return true;
+}
+
+function renderJobs() {
+  const body = document.querySelector('#tbl-jobs tbody');
+  if (!body) return;
+  body.replaceChildren();
+  const rows = liveJobs.filter(jobMatches).slice(0, 200);
+  for (const r of rows) {
+    const tr = document.createElement('tr');
+    const link = document.createElement('a');
+    link.href = r.url || '#';
+    link.textContent = r.title || '(untitled)';
+    if (String(r.url || '').startsWith('http')) { link.target = '_blank'; link.rel = 'noopener'; }
+    const c0 = document.createElement('td');
+    c0.append(link);
+    const loc = [r.city, r.state].filter(Boolean).join(', ');
+    const cells = [r.employer || '', loc, r.salary_text || '', r.posted_text || (r.posted_at || '').slice(0, 10), r.source || ''];
+    tr.append(c0);
+    for (const text of cells) {
+      const d = document.createElement('td');
+      if (text === r.source) {
+        const code = document.createElement('code');
+        code.textContent = text;
+        d.append(code);
+      } else d.textContent = text;
+      tr.append(d);
+    }
+    body.append(tr);
+  }
+  const count = $('jobs-count');
+  if (count) {
+    count.textContent = liveJobs.length
+      ? `Showing ${fmt(rows.length)} of ${fmt(liveJobs.length)} live postings`
+      : 'No live sweep yet — run one to fill this table.';
+  }
+}
+
+async function loadJobs() {
+  try {
+    const res = await fetch('/api/jobs');
+    const data = res.ok ? await res.json() : null;
+    liveJobs = Array.isArray(data) ? data : [];
+  } catch {
+    liveJobs = [];
+  }
+  renderJobs();
+}
+
+async function pollRefresh() {
+  const status = $('sweep-status'), go = $('sweep-go');
+  if (!status || !go) return;
+  let st = null;
+  try {
+    const res = await fetch('/api/refresh');
+    if (res.ok) st = await res.json();
+  } catch { /* static host without server */ }
+  if (!st) {
+    status.textContent = 'Snapshot only — run `npm run serve` for live sweeps.';
+    return;
+  }
+  if (st.status === 'running') {
+    go.disabled = true;
+    status.textContent = 'Sweep running… this takes a few minutes.';
+    setTimeout(() => { pollRefresh().then(loadJobs); }, 5000);
+  } else if (st.status === 'done') {
+    go.disabled = false;
+    const when = st.finishedAt ? new Date(st.finishedAt).toISOString().slice(0, 16).replace('T', ' ') : '';
+    status.textContent = `Last sweep ${when}: ${fmt(st.jobs)} jobs from ${fmt(st.requests)} requests.` +
+      (st.nextAllowedInSec > 0 ? ` Next sweep in ${fmt(st.nextAllowedInSec)}s.` : ' Next sweep available now.');
+  } else if (st.status === 'error') {
+    go.disabled = false;
+    status.textContent = 'Last sweep failed: ' + (st.error || 'unknown error');
+  } else {
+    go.disabled = false;
+    status.textContent = st.nextAllowedInSec > 0
+      ? `Next sweep available in ${fmt(st.nextAllowedInSec)}s.`
+      : 'No live sweep yet — run one to fill this table.';
+  }
+}
+
+function bootJobs() {
+  const go = $('sweep-go');
+  if (!go) return;
+  go.addEventListener('click', async () => {
+    go.disabled = true;
+    $('sweep-status').textContent = 'Starting sweep…';
+    try {
+      const res = await fetch('/api/refresh', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: '{}'
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        $('sweep-status').textContent = data.error || `Refresh failed (HTTP ${res.status}).`;
+        go.disabled = false;
+        return;
+      }
+      pollRefresh();
+    } catch {
+      $('sweep-status').textContent = 'Tool server not reachable. Run `npm run serve`.';
+      go.disabled = false;
+    }
+  });
+  for (const id of ['f-q', 'f-source', 'f-state', 'f-remote']) {
+    const el = $(id);
+    if (el) el.addEventListener('input', renderJobs);
+  }
+  loadJobs().then(pollRefresh);
+}

@@ -12,12 +12,11 @@ npm run build   # -> dist/
 npm run preview # serve dist/ locally
 ```
 
-## Chat panel
+## Live sweep
 
-`src/assistant.js` (pure router, unit-tested) maps free text to tools;
-`src/chat.js` calls `POST /api/tools/*` and renders sourced answers with
-request counts. Snapshot answers work on any static host; `search_jobs`
-needs `npm run serve`. Board checks use the dedicated title+employer form.
+The Live jobs section posts to `POST /api/refresh` (one rate-limited
+sweep), polls `GET /api/refresh`, and renders `GET /api/jobs` with
+client-side filters. Snapshot sections render without any server.
 
 ## Data
 

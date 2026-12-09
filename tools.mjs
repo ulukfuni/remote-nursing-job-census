@@ -1,13 +1,10 @@
-// Chatbot tool implementations. Dependency-free; the SearchApi key stays
+// Dashboard tool implementations. Dependency-free; the SearchApi key stays
 // server-side (env or .env) and is never included in tool output.
 import fs from 'node:fs';
 import path from 'node:path';
-import { search, getApiKey, workMode, parseLocation, toIsoDate, parseRelativeDate, sleep, employerKey } from './lib.mjs';
-import { ENGINES } from './queries.mjs';
+import { employerKey } from './lib.mjs';
+import { QUERIES, ENGINES } from './queries.mjs';
 import { loadFirstParty, loadRecords, windowFilter } from './analyze.mjs';
-
-const ENGINE_NAMES = ENGINES.map((e) => e.engine);
-const ENGINE_PARAMS = Object.fromEntries(ENGINES.map((e) => [e.engine, e.params]));
 
 // ---- budget guard (per process) -------------------------------------------
 const budget = { windowStart: Date.now(), count: 0, total: 0 };
@@ -18,7 +15,7 @@ export function budgetCaps() {
     perHour: Math.max(1, Number(process.env.TOOL_SEARCH_REQUESTS_PER_HOUR ?? 120))
   };
 }
-function budgetCheck(n) {
+export function budgetCheck(n) {
   const caps = budgetCaps();
   const now = Date.now();
   if (now - budget.windowStart > 3600e3) { budget.windowStart = now; budget.count = 0; }
@@ -64,35 +61,6 @@ export const TOOL_DEFS = [
       }
     }
   },
-  {
-    name: 'ask',
-    needsKey: false,
-    needsLlm: true,
-    description: 'Ask a free-text question; the server runs an LLM tool loop over the census tools and returns a grounded answer with a tool trace.',
-    parameters: {
-      type: 'object',
-      required: ['question'],
-      properties: {
-        question: { type: 'string', maxLength: 500 },
-        mode: { type: 'string', enum: ['strict', 'broad'], default: 'strict' },
-        history: { type: 'array', maxItems: 6, items: { type: 'object' } }
-      }
-    }
-  },
-  {
-    name: 'search_jobs',
-    needsKey: true,
-    description: 'Live job search across the four SearchApi engines. Returns trimmed cards (no descriptions). Each engine page costs one SearchApi request.',
-    parameters: {
-      type: 'object',
-      required: ['q'],
-      properties: {
-        q: { type: 'string', maxLength: 80, description: 'Free-text query, e.g. "remote utilization review nurse"' },
-        engines: { type: 'array', items: { type: 'string', enum: ENGINE_NAMES }, default: ENGINE_NAMES },
-        maxPages: { type: 'integer', minimum: 1, maximum: 3, default: 1 }
-      }
-    }
-  }
 ];
 
 // ---- snapshot-backed tools (offline, no key) --------------------------------
@@ -234,82 +202,38 @@ export function boardCheck(root, { title, employer } = {}) {
   };
 }
 
-// ---- live search (needs key) --------------------------------------------------
-function trimCard(engine, job, q) {
-  const de = job.detected_extensions || {};
-  const salary = job.salary;
-  const salary_text = salary?.text || de.salary || (typeof salary === 'string' ? salary : '') || '';
-  const posted_text = job.date || job.iso_date || job.posted_at || de.posted_at || '';
-  const rec = {
-    title: job.title || '',
-    description: job.description || '',
-    remote_flag: typeof job.is_remote === 'boolean' ? job.is_remote : (typeof de.work_from_home === 'boolean' ? de.work_from_home : null),
-    is_hybrid: typeof job.is_hybrid === 'boolean' ? job.is_hybrid : null
-  };
-  const loc = parseLocation(job.location, job);
+// Trimmed job row for the dashboard. Descriptions are never stored or served.
+export function trimJob(r) {
   return {
-    source: engine,
-    title: job.title || '',
-    employer: job.company_name || '',
-    city: loc.city,
-    state: loc.state,
-    salary_text,
-    posted_at: toIsoDate(job.date || job.iso_date) || parseRelativeDate(job.posted_at || de.posted_at || '', Date.now()),
-    posted_text,
-    url: job.apply_link || job.link || '',
-    work: workMode(rec, { query: q }).mode
+    title: r.title || '',
+    employer: r.employer || '',
+    city: r.location?.city || null,
+    state: r.location?.state || null,
+    salary_text: r.salary_text || '',
+    posted_at: r.posted_at || null,
+    posted_text: r.posted_text || '',
+    source: r.source,
+    query: r.query,
+    url: r.url || '',
+    work: r.work?.mode || null,
+    employment: r.employment || ''
   };
 }
 
-export async function searchJobs({ q, engines = ENGINE_NAMES, maxPages = 1 } = {}) {
-  if (!q || typeof q !== 'string' || !q.trim() || q.length > 80) {
-    const err = new Error('q must be a non-empty string up to 80 characters');
-    err.code = 400;
-    throw err;
-  }
-  const list = [...new Set(engines)];
-  if (!list.length || !list.every((e) => ENGINE_NAMES.includes(e))) {
-    const err = new Error(`engines must be a subset of ${ENGINE_NAMES.join(', ')}`);
-    err.code = 400;
-    throw err;
-  }
-  const caps = budgetCaps();
-  maxPages = Math.max(1, Math.min(caps.maxPages, Math.floor(Number(maxPages) || 1)));
-  const key = getApiKey();
-  if (!key) {
-    const err = new Error('SEARCHAPI_API_KEY not configured on this server');
-    err.code = 503;
-    throw err;
-  }
-  // Worst case before early stops: one request per engine per page.
-  budgetCheck(list.length * maxPages);
-  const cards = [];
-  let requests = 0;
-  for (const engine of list) {
-    const base = { engine, q: q.trim(), ...ENGINE_PARAMS[engine] };
-    let token = null;
-    for (let page = 1; page <= maxPages; page++) {
-      const params = { ...base };
-      if (engine === 'indeed_jobs' || engine === 'google_jobs') delete params.page;
-      else params.page = page;
-      if (engine === 'google_jobs' && page > 1) params.next_page_token = token;
-      if (engine === 'linkedin_jobs' && page > 1) params.page = page;
-      const { body } = await search(params, { key });
-      requests++;
-      if (!body || !Array.isArray(body.jobs) || !body.jobs.length) break;
-      for (const job of body.jobs) {
-        if (!job?.title) continue;
-        cards.push(trimCard(engine, job, q));
-      }
-      if (engine === 'google_jobs') {
-        token = body.pagination?.next_page_token;
-        if (!token) break;
-      } else if (engine === 'linkedin_jobs' || engine === 'ziprecruiter_jobs') {
-        if (!body.pagination?.next) break;
-      } else break; // indeed: no documented pagination
-      await sleep(caps.delayMs);
-    }
-    await sleep(caps.delayMs);
-  }
-  return { q: q.trim(), engines: list, requests, cards: cards.slice(0, 100) };
+// ---- refresh caps -------------------------------------------------------------
+// One button, one sweep. Worst case before early pagination stops.
+export function refreshCaps() {
+  return {
+    minIntervalSec: Math.max(0, Number(process.env.REFRESH_MIN_INTERVAL_SEC ?? 3600)),
+    timeoutMs: Math.max(1000, Number(process.env.REFRESH_TIMEOUT_MS ?? 20 * 60e3)),
+    delayMs: Math.max(0, Number(process.env.REFRESH_DELAY_MS ?? 350)),
+    maxPages: process.env.REFRESH_MAX_PAGES ? Math.max(1, Number(process.env.REFRESH_MAX_PAGES)) : null
+  };
+}
+
+export function refreshEstimate() {
+  const caps = refreshCaps();
+  let perQuery = 0;
+  for (const e of ENGINES) perQuery += caps.maxPages ? Math.min(caps.maxPages, e.maxPages) : e.maxPages;
+  return perQuery * QUERIES.length;
 }
