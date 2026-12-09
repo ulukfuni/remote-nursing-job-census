@@ -33,7 +33,7 @@ binds `HOST` (default `127.0.0.1`, image sets `0.0.0.0`) and `PORT`
 | `CENSUS_DATA_DIR` | server | data root, default `.data`; mount a volume here |
 | `REFRESH_MIN_INTERVAL_SEC` | server | one button, enforced (`429` + `nextAllowedInSec`), default `3600` |
 | `REFRESH_TIMEOUT_MS` / `REFRESH_DELAY_MS` / `REFRESH_MAX_PAGES` | server | sweep pacing and caps |
-| `TOOL_SEARCH_REQUESTS_PER_HOUR` | server | hourly SearchApi budget shared by refresh (default `120`) |
+| `TOOL_SEARCH_REQUESTS_PER_HOUR` | server | hourly SearchApi budget shared by refresh (default `300`) |
 | `TOOL_RATE_PER_MIN` | server | per-IP rate limit (default `30`) |
 | `ALLOWED_ORIGIN` | server | opt-in CORS for split-host deploys; unset = same-origin only |
 

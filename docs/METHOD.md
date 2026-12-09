@@ -10,10 +10,14 @@ This is a **snapshot**, not a census of all jobs ever posted. Dates and counts d
 
 | engine | why it is included | cap used |
 |---|---|---|
-| `google_jobs` | broadest aggregator; indexes many boards | 3 pages per query |
-| `indeed_jobs` | largest US board; structured pay and benefits | 1 page (no documented pagination) |
-| `linkedin_jobs` | professional network; applicant and detail signals | 3 pages per query (60 + 10 + 10) |
-| `ziprecruiter_jobs` | explicit remote filter; structured annual pay | 3 pages per query (20 each) |
+| `google_jobs` | broadest aggregator; indexes many boards | 5 pages per query |
+| `indeed_jobs` | largest US board; structured pay and benefits | 1 page (no documented pagination; extra pages would refetch page 1) |
+| `linkedin_jobs` | professional network; applicant and detail signals | 5 pages per query (60 + 10 + 10 + 10 + 10) |
+| `ziprecruiter_jobs` | explicit remote filter; structured annual pay | 10 pages per query (20 each; the documented max) |
+
+Matrix history: the published 2026-12-05 snapshot ran caps 3/1/3/3
+(120 planned requests). Caps were raised to 5/1/5/10 (252 planned) after;
+`results/` still reflects the old matrix until a live sweep regenerates it.
 
 Fixed query matrix (12): `remote registered nurse`, `remote RN`, `telehealth nurse`, `telenursing`, `utilization review nurse`, `RN case manager remote`, `nurse triage remote`, `prior authorization nurse`, `clinical documentation specialist RN`, `nurse informatics remote`, `remote nurse educator`, `home health RN remote`.
 

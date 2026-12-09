@@ -21,22 +21,22 @@ export const QUERIES = [
 export const ENGINES = [
   {
     engine: 'google_jobs',
-    maxPages: 3,
+    maxPages: 5,
     params: { location: 'United States', gl: 'us', hl: 'en' }
   },
   {
     engine: 'indeed_jobs',
-    maxPages: 1, // no documented pagination parameter
+    maxPages: 1, // no documented pagination parameter: extra pages would refetch page 1
     params: { location: 'United States', gl: 'us' }
   },
   {
     engine: 'linkedin_jobs',
-    maxPages: 3, // page 1 = 60, later pages = 10
+    maxPages: 5, // page 1 = 60, later pages = 10
     params: { location: 'United States', time_period: 'last_week' }
   },
   {
     engine: 'ziprecruiter_jobs',
-    maxPages: 3, // 20 per page, 10 pages max
+    maxPages: 10, // 20 per page, 10 pages max
     params: { location: 'Remote', country: 'us', work_arrangement: 'remote', time_period: 'last_10_days' }
   }
 ];

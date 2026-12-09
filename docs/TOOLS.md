@@ -40,7 +40,7 @@ talks to the same endpoints.
 `POST /api/refresh` runs the full 12-query × 4-engine sweep (`census.mjs`)
 then `analyze.mjs`, and writes trimmed `jobs.json` + `report.json` into
 the data dir. Worst-case cost is charged to the hourly SearchApi budget
-up front (120 requests before early stops).
+up front (252 requests before early stops).
 
 ```sh
 cp .env.example .env   # set SEARCHAPI_API_KEY (+ JOBBOARDLY_API_KEY for board)
@@ -59,7 +59,7 @@ curl localhost:3000/api/jobs | head -c 500
 | `REFRESH_TIMEOUT_MS` | `1200000` | kills a stuck sweep |
 | `REFRESH_DELAY_MS` | `350` | per-request pacing, mirrors `census.mjs` |
 | `REFRESH_MAX_PAGES` | caps | `1`–`3` cap per engine (test hook; unset = full matrix) |
-| `TOOL_SEARCH_REQUESTS_PER_HOUR` | `120` | hourly SearchApi budget shared by refresh |
+| `TOOL_SEARCH_REQUESTS_PER_HOUR` | `300` | hourly SearchApi budget shared by refresh |
 | `TOOL_RATE_PER_MIN` | `30` | per-IP rate limit |
 | `ALLOWED_ORIGIN` | — | opt-in CORS for split-host deploys; unset = same-origin only |
 

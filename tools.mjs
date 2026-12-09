@@ -10,9 +10,8 @@ import { loadFirstParty, loadRecords, windowFilter } from './analyze.mjs';
 const budget = { windowStart: Date.now(), count: 0, total: 0 };
 export function budgetCaps() {
   return {
-    maxPages: Math.max(1, Math.min(3, Number(process.env.TOOL_MAX_PAGES ?? 1))),
     delayMs: Math.max(0, Number(process.env.TOOL_DELAY_MS ?? 350)),
-    perHour: Math.max(1, Number(process.env.TOOL_SEARCH_REQUESTS_PER_HOUR ?? 120))
+    perHour: Math.max(1, Number(process.env.TOOL_SEARCH_REQUESTS_PER_HOUR ?? 300))
   };
 }
 export function budgetCheck(n) {
