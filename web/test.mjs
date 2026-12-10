@@ -12,6 +12,7 @@ function makeEl() {
   const listeners = {};
   const el = {
     children: [],
+    scrollHeight: 1800,
     style: { setProperty: () => {} },
     scrollIntoView: () => {},
     remove: () => {},
@@ -58,6 +59,12 @@ globalThis.fetch = async (url) => {
   return { ok: true, json: async () => json };
 };
 globalThis.document.querySelectorAll = () => [];
+globalThis.document.body = makeEl();
+globalThis.document.body.scrollHeight = 1800;
+const posted = [];
+globalThis.location = { search: '?embed=1' };
+globalThis.parent = { postMessage: (...a) => { posted.push(a); } };
+globalThis.ResizeObserver = class { constructor(cb) { this.cb = cb; } observe() { this.cb(); } };
 
 await import('./src/main.js');
 await new Promise((r) => setTimeout(r, 50)); // let boot() finish
@@ -138,6 +145,15 @@ test('jobs filters narrow by text, source, and remoteness', () => {
 test('sweep button and status render from refresh state', () => {
   assert.ok(byId.get('sweep-go'));
   assert.match(byId.get('sweep-status').textContent, /48/);
+});
+
+await new Promise((r) => setTimeout(r, 50));
+
+
+test('embed mode reports height to the parent frame', () => {
+  assert.ok(posted.length > 0);
+  assert.equal(posted[0][0].type, 'census-height');
+  assert.equal(posted[0][0].height, 1800);
 });
 
 await new Promise((r) => setTimeout(r, 50));

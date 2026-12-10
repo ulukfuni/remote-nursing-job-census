@@ -36,6 +36,7 @@ binds `HOST` (default `127.0.0.1`, image sets `0.0.0.0`) and `PORT`
 | `TOOL_SEARCH_REQUESTS_PER_HOUR` | server | hourly SearchApi budget shared by refresh (default `300`) |
 | `TOOL_RATE_PER_MIN` | server | per-IP rate limit (default `30`) |
 | `ALLOWED_ORIGIN` | server | opt-in CORS for split-host deploys; unset = same-origin only |
+| `FRAME_ANCESTORS` | server | `frame-ancestors` CSP on HTML; unset = frameable anywhere |
 
 Going live on the server host (or inside the container):
 
@@ -48,3 +49,40 @@ npm run board    # .data/raw/first_party/jobboardly.json
 Fly/Render: deploy the Dockerfile, set the env vars, attach a volume at
 `/app/.data`. No buildpacks, no extra services. The dashboard button does
 the sweep — no SSH needed after first boot.
+
+## Vercel → static explorer (snapshot only)
+
+`vercel.json` builds `web/dist` (`npm --prefix web ci && npm --prefix web
+run build`); no env vars needed. Import the repo, keep the framework
+preset on Other (the file drives the build), deploy. The sweep button and
+live endpoints answer "server not reachable" until `/api/*` resolves.
+
+## Embed on Nurse Remotely (iframe)
+
+1. Serve HTML somewhere: Vercel above, Pages, or the container.
+2. Scope framing: `FRAME_ANCESTORS=https://www.nurseremotely.com https://nurseremotely.com`.
+   Without it the page stays frameable anywhere (fine for testing, not for launch).
+3. The sweep is server-side: point the embed at the container host, **not**
+   the static host, or `POST /api/refresh` has nothing to hit. Split-host
+   alternative: static on Vercel plus a rewrite to the container
+   (`/api/:path*` to `https://api-host.example/api/:path*`) plus
+   `ALLOWED_ORIGIN=https://<vercel-host>`.
+4. Drop this on the Nurse Remotely side (check `e.origin` in production):
+
+```html
+<iframe id="census-frame" src="https://census-host.example?embed=1"
+  title="Remote nursing job census" style="width:100%;border:0"></iframe>
+<script>
+addEventListener('message', (e) => {
+  if (e.data && e.data.type === 'census-height' && typeof e.data.height === 'number') {
+    document.getElementById('census-frame').style.height =
+      Math.min(e.data.height, 6000) + 'px';
+  }
+});
+</script>
+```
+
+`?embed=1` makes the page post its height on load and on resize, so the
+iframe grows instead of scrolling internally. The embedded page never sees
+Nurse Remotely cookies or keys; all API calls stay same-origin to the
+census host.

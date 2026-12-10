@@ -22,6 +22,7 @@
     "explorer": "npm --prefix web run dev",
     "explorer:build": "npm --prefix web run build",
     "explorer:test": "npm --prefix web test",
-    "serve": "node --env-file-if-exists=.env server.mjs --port 3000"
+    "serve": "node --env-file-if-exists=.env server.mjs --port 3000",
+    "build": "npm --prefix web run build"
   }
 }

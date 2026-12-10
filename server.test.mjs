@@ -194,6 +194,19 @@ c2.kill();
 mock.close();
 fs.rmSync(dataDir, { recursive: true, force: true });
 
+await test('frame-ancestors scopes embedding when set', async () => {
+  const { child, port } = await startServer({ FRAME_ANCESTORS: 'https://www.nurseremotely.com https://nurseremotely.com' });
+  const page = await fetch(`http://127.0.0.1:${port}/`);
+  assert.equal(page.headers.get('content-security-policy'), 'frame-ancestors https://www.nurseremotely.com https://nurseremotely.com');
+  const api = await fetch(`http://127.0.0.1:${port}/api/status`);
+  assert.equal(api.headers.get('content-security-policy'), null);
+  child.kill();
+  const { child: c2, port: p2 } = await startServer({});
+  const open = await fetch(`http://127.0.0.1:${p2}/`);
+  assert.equal(open.headers.get('content-security-policy'), null);
+  c2.kill();
+});
+
 // ---- CORS stays opt-in ----------------------------------------------------------
 await test('CORS absent, reflected, preflight', async () => {
   const { child, port } = await startServer({ ALLOWED_ORIGIN: 'https://example.com' });

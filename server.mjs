@@ -53,10 +53,16 @@ const MIME = {
   '.ico': 'image/x-icon'
 };
 
-function send(res, status, body, type = 'application/json; charset=utf-8') {
+const FRAME_ANCESTORS = process.env.FRAME_ANCESTORS || '';
+
+function send(res, status, body, type = 'application/json; charset=utf-8', extra = {}) {
   // Buffers (static files) go out raw; objects are JSON. Never stringify a Buffer.
   const out = Buffer.isBuffer(body) ? body : typeof body === 'string' ? body : JSON.stringify(body);
-  res.writeHead(status, { 'content-type': type, 'content-length': Buffer.byteLength(out) });
+  const headers = { 'content-type': type, 'content-length': Buffer.byteLength(out), ...extra };
+  if (FRAME_ANCESTORS && String(type).startsWith('text/html')) {
+    headers['content-security-policy'] = 'frame-ancestors ' + FRAME_ANCESTORS;
+  }
+  res.writeHead(status, headers);
   res.end(out);
 }
 

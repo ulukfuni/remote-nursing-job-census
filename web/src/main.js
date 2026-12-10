@@ -232,6 +232,7 @@ function render() {
   renderBoard();
   renderFinePrint();
   bootJobs();
+  bootEmbed();
 }
 
 async function boot() {
@@ -349,6 +350,21 @@ async function pollRefresh() {
       ? `Next sweep available in ${fmt(st.nextAllowedInSec)}s.`
       : 'No live sweep yet — run one to fill this table.';
   }
+}
+
+// Embed mode: ?embed=1 makes the page report its height so the parent
+// iframe can size itself instead of showing an inner scrollbar.
+function bootEmbed() {
+  try {
+    if (typeof location === 'undefined' || !/embed=1/.test(location.search || '')) return;
+    if (typeof parent === 'undefined' || typeof ResizeObserver === 'undefined') return;
+    if (!document.body || typeof document.body.scrollHeight !== 'number') return;
+    const send = () => {
+      try { parent.postMessage({ type: 'census-height', height: document.body.scrollHeight }, '*'); } catch { /* noop */ }
+    };
+    new ResizeObserver(send).observe(document.body);
+    send();
+  } catch { /* static page must never break on embed plumbing */ }
 }
 
 function bootJobs() {
