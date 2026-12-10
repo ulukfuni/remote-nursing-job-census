@@ -142,9 +142,9 @@ test('jobs filters narrow by text, source, and remoteness', () => {
   assert.equal(byQuery.get('#tbl-jobs tbody').children.length, 3);
 });
 
-test('sweep button and status render from refresh state', () => {
-  assert.ok(byId.get('sweep-go'));
+test('status reflects the last sweep (read-only panel)', () => {
   assert.match(byId.get('sweep-status').textContent, /48/);
+  assert.match(byId.get('sweep-status').textContent, /Last sweep/);
 });
 
 await new Promise((r) => setTimeout(r, 50));

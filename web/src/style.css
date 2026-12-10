@@ -226,14 +226,6 @@ code { font-family: var(--mono); font-size: 0.85em; }
 
 /* Live sweep + jobs table */
 .sweep { border: 1px solid var(--line); border-radius: var(--radius); background: var(--chip); padding: 1rem; }
-.sweep-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.9rem; margin-bottom: 0.8rem; }
-#sweep-go {
-  font: inherit; cursor: pointer;
-  border: 1.5px solid var(--ink); border-radius: 999px;
-  background: var(--teal); border-color: var(--teal); color: #fff;
-  padding: 0.5rem 1.4rem; font-weight: 600;
-}
-#sweep-go:disabled { opacity: 0.55; cursor: wait; }
 .sweep-status { margin: 0; font-size: 0.9rem; color: var(--muted); font-family: var(--mono); font-size: 0.8rem; }
 .filters { display: flex; flex-wrap: wrap; gap: 0.8rem; margin-bottom: 0.6rem; font-size: 0.9rem; }
 .filters label { display: flex; align-items: center; gap: 0.4rem; color: var(--muted); }

@@ -19,7 +19,7 @@ talks to the same endpoints.
 | `GET` | `/api/snapshot` | no | published `snapshot-2026-12-05.json` |
 | `GET` | `/api/status` | no | `key_configured`, `board_live`, `refresh` state, budget use |
 | `POST` | `/api/tools/:name` | varies | run `snapshot_stats`, `salary_stats`, `board_check` |
-| `POST` | `/api/refresh` | yes | one rate-limited sweep (`202` running, `409` busy, `429` too soon, `503` no key) |
+| `POST` | `/api/refresh` | yes | one rate-limited sweep (`202` running, `409` busy, `429` too soon, `503` no key). Dashboard is read-only; call this from ops/cron |
 | `GET` | `/api/refresh` | no | sweep state: `idle`/`running`/`done`/`error`, `nextAllowedInSec` |
 | `GET` | `/api/jobs` | no | trimmed job rows (no descriptions); `404` before any sweep |
 | `GET` | `/api/report` | no | fresh `report.json` metrics; `404` before any sweep |

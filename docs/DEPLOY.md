@@ -42,13 +42,15 @@ Going live on the server host (or inside the container):
 
 ```sh
 npm run board    # .data/raw/first_party/jobboardly.json
-# then either: npm run census, or press the dashboard button
+# then either: npm run census, or POST /api/refresh (the dashboard is
+# read-only; sweeps run via the API, cron, or one-off commands)
+curl -X POST localhost:3000/api/refresh
 # /api/status shows board_live: jobboardly; /api/refresh shows done
 ```
 
 Fly/Render: deploy the Dockerfile, set the env vars, attach a volume at
-`/app/.data`. No buildpacks, no extra services. The dashboard button does
-the sweep — no SSH needed after first boot.
+`/app/.data`. No buildpacks, no extra services. Trigger sweeps with
+`POST /api/refresh` (cron-friendly; the dashboard itself is read-only).
 
 ## Vercel → static explorer (snapshot only)
 

@@ -321,8 +321,8 @@ async function loadJobs() {
 }
 
 async function pollRefresh() {
-  const status = $('sweep-status'), go = $('sweep-go');
-  if (!status || !go) return;
+  const status = $('sweep-status');
+  if (!status) return;
   let st = null;
   try {
     const res = await fetch('/api/refresh');
@@ -333,22 +333,15 @@ async function pollRefresh() {
     return;
   }
   if (st.status === 'running') {
-    go.disabled = true;
     status.textContent = 'Sweep running… this takes a few minutes.';
     setTimeout(() => { pollRefresh().then(loadJobs); }, 5000);
   } else if (st.status === 'done') {
-    go.disabled = false;
     const when = st.finishedAt ? new Date(st.finishedAt).toISOString().slice(0, 16).replace('T', ' ') : '';
-    status.textContent = `Last sweep ${when}: ${fmt(st.jobs)} jobs from ${fmt(st.requests)} requests.` +
-      (st.nextAllowedInSec > 0 ? ` Next sweep in ${fmt(st.nextAllowedInSec)}s.` : ' Next sweep available now.');
+    status.textContent = `Last sweep ${when}: ${fmt(st.jobs)} jobs from ${fmt(st.requests)} requests.`;
   } else if (st.status === 'error') {
-    go.disabled = false;
     status.textContent = 'Last sweep failed: ' + (st.error || 'unknown error');
   } else {
-    go.disabled = false;
-    status.textContent = st.nextAllowedInSec > 0
-      ? `Next sweep available in ${fmt(st.nextAllowedInSec)}s.`
-      : 'No live sweep yet — run one to fill this table.';
+    status.textContent = 'No live sweep yet — showing the published snapshot below.';
   }
 }
 
@@ -368,29 +361,6 @@ function bootEmbed() {
 }
 
 function bootJobs() {
-  const go = $('sweep-go');
-  if (!go) return;
-  go.addEventListener('click', async () => {
-    go.disabled = true;
-    $('sweep-status').textContent = 'Starting sweep…';
-    try {
-      const res = await fetch('/api/refresh', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: '{}'
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        $('sweep-status').textContent = data.error || `Refresh failed (HTTP ${res.status}).`;
-        go.disabled = false;
-        return;
-      }
-      pollRefresh();
-    } catch {
-      $('sweep-status').textContent = 'Tool server not reachable. Run `npm run serve`.';
-      go.disabled = false;
-    }
-  });
   for (const id of ['f-q', 'f-source', 'f-state', 'f-remote']) {
     const el = $(id);
     if (el) el.addEventListener('input', renderJobs);
