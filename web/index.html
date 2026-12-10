@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Remote nursing job census — snapshot explorer</title>
-  <meta name="description" content="Explore the 2026-12-05 remote nursing job census: 484 strict remote postings across four job engines, plus a first-party board comparison." />
+  <title>Where the remote nursing jobs are — NurseRemotely snapshot</title>
+  <meta name="description" content="484 verified remote nursing postings collected in one day across four job sites: which roles, who is hiring, and what they pay." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Karla:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
@@ -13,42 +13,55 @@
 <body>
   <header class="masthead">
     <div class="masthead-inner">
-      <p class="kicker">Nurse Remotely · Census desk</p>
-      <h1>Remote nursing job census</h1>
-      <p class="standfirst">One snapshot day, four job engines, a seven-day posting window — rendered from the committed snapshot, no live requests.</p>
+      <p class="kicker">NurseRemotely · Job-market snapshot</p>
+      <h1>Where the remote nursing jobs are</h1>
+      <p class="standfirst">484 verified remote nursing postings, collected in one day from four job sites. Use it to pick roles, target employers, and know what pay to expect.</p>
       <div class="stamp-row">
-        <span class="stamp" id="stamp-date">SNAPSHOT 2026-12-05</span>
-        <span class="stamp ghost">7-DAY WINDOW</span>
-        <span class="stamp ghost">US · ENGLISH</span>
+      <span class="stamp" id="stamp-date">SNAPSHOT 2026-12-05</span>
+      <span class="stamp ghost">POSTED IN THE LAST 7 DAYS</span>
+      <span class="stamp ghost">US · REMOTE</span>
       </div>
-      <div class="mode-toggle" role="group" aria-label="Universe">
-        <button type="button" id="mode-strict" class="chip active" aria-pressed="true">Strict remote · <b id="count-strict">484</b></button>
-        <button type="button" id="mode-broad" class="chip" aria-pressed="false">Broad + fuzzy · <b id="count-broad">746</b></button>
+      <div class="mode-toggle" role="group" aria-label="Which jobs to count">
+        <button type="button" id="mode-strict" class="chip active" aria-pressed="true">Verified remote · <b id="count-strict">484</b></button>
+        <button type="button" id="mode-broad" class="chip" aria-pressed="false">Include likely-remote · <b id="count-broad">746</b></button>
       </div>
     </div>
   </header>
 
   <main>
     <section class="lede-stats" aria-label="Headline counts">
-      <div class="stat"><span class="stat-n" id="stat-jobs">—</span><span class="stat-l">unique postings</span></div>
-      <div class="stat"><span class="stat-n" id="stat-rows">—</span><span class="stat-l">remote rows</span></div>
-      <div class="stat"><span class="stat-n" id="stat-sources">—</span><span class="stat-l">engines reporting</span></div>
+      <div class="stat"><span class="stat-n" id="stat-jobs">—</span><span class="stat-l">verified remote jobs</span></div>
+      <div class="stat"><span class="stat-n" id="stat-rows">—</span><span class="stat-l">remote postings scanned</span></div>
+      <div class="stat"><span class="stat-n" id="stat-sources">—</span><span class="stat-l">job sites scanned</span></div>
       <div class="stat"><span class="stat-n" id="stat-pay">—</span><span class="stat-l">median disclosed pay</span></div>
     </section>
 
     <p class="caveat" id="universe-note"></p>
     <div class="viz" id="viz-funnel"></div>
 
+    <section aria-labelledby="h-guide">
+      <h2 id="h-guide">How to use this page</h2>
+      <p class="sec-dek">Built for nurses hunting remote work — every section earns its place:</p>
+      <ul class="facts">
+        <li><span><a href="#h-live">Search the jobs</a></span><span>the leads themselves</span></li>
+        <li><span><a href="#h-fresh">Freshness check</a></span><span>chase this week's posts, skip stale ones</span></li>
+        <li><span><a href="#h-coverage">Which job site to search</a></span><span>most jobs live on one site only</span></li>
+        <li><span><a href="#h-where">Who is hiring</a></span><span>target employers and license states</span></li>
+        <li><span><a href="#h-board">Board cross-check</a></span><span>roles the big sites miss</span></li>
+        <li><span><a href="#h-detail">Pay, licenses, schedules</a></span><span>what to expect, what to get</span></li>
+        <li><span><a href="#h-caveats">Before you apply</a></span><span>how to read this honestly</span></li>
+      </ul>
+    </section>
+
     <section aria-labelledby="h-live">
-      <h2 id="h-live">Live jobs</h2>
-      <p class="sec-dek">One button runs the full 12-query sweep across the four engines, then lists every posting gathered. Rate limited to one sweep at a time.</p>
+      <h2 id="h-live">Search the jobs</h2>
+      <p class="sec-dek">Every verified posting, filterable by keyword, job site, or state. Why it's here: this is the actionable core — everything below it tells you how to work this list. Run the local server for a fresh live sweep.</p>
       <div class="sweep" id="sweep">
         <p class="sweep-status" id="sweep-status" aria-live="polite">No live sweep yet — showing the published snapshot below.</p>
         <div class="filters" role="group" aria-label="Filter live jobs">
-          <label>Search <input id="f-q" type="search" placeholder="e.g. triage" autocomplete="off" /></label>
-          <label>Source
+          <label>Site
             <select id="f-source">
-              <option value="">All engines</option>
+              <option value="">All job sites</option>
               <option value="google_jobs">Google Jobs</option>
               <option value="indeed_jobs">Indeed</option>
               <option value="linkedin_jobs">LinkedIn</option>
@@ -56,35 +69,35 @@
             </select>
           </label>
           <label>State <input id="f-state" type="search" placeholder="e.g. TX" autocomplete="off" maxlength="2" /></label>
-          <label class="check"><input id="f-remote" type="checkbox" checked /> Strict remote only</label>
+          <label class="check"><input id="f-remote" type="checkbox" checked /> Verified remote only</label>
         </div>
         <p class="jobs-count" id="jobs-count"></p>
         <div class="table-wrap"><table id="tbl-jobs">
-          <thead><tr><th scope="col">Title</th><th scope="col">Employer</th><th scope="col">Location</th><th scope="col">Pay</th><th scope="col">Posted</th><th scope="col">Source</th></tr></thead>
+          <thead><tr><th scope="col">Title</th><th scope="col">Employer</th><th scope="col">Location</th><th scope="col">Pay</th><th scope="col">Posted</th><th scope="col">Site</th></tr></thead>
           <tbody></tbody>
         </table></div>
       </div>
     </section>
 
     <section aria-labelledby="h-fresh">
-      <h2 id="h-fresh">Freshness is the biggest difference</h2>
-      <p class="sec-dek">Two of the four APIs return mostly stale inventory when you cannot filter by date.</p>
+      <h2 id="h-fresh">Apply fast: freshness differs by site</h2>
+      <p class="sec-dek">Stale listings waste applications, and two of the four sites return mostly older posts when you can't filter by date. Why it's here: it tells you which results to trust — chase this week's posts first.</p>
       <div class="viz" id="viz-fresh"></div>
       <div class="table-wrap"><table id="tbl-fresh">
-        <thead><tr><th scope="col">Source</th><th scope="col">Rows</th><th scope="col">In window</th><th scope="col">Undated</th><th scope="col">Older</th></tr></thead>
+        <thead><tr><th scope="col">Job site</th><th scope="col">Postings</th><th scope="col">Fresh ≤7 days</th><th scope="col">No date</th><th scope="col">Older</th></tr></thead>
         <tbody></tbody>
       </table></div>
     </section>
 
     <section aria-labelledby="h-coverage">
-      <h2 id="h-coverage">Source coverage</h2>
-      <p class="sec-dek">“Remote” is four different data models. LinkedIn contributes the most rows and the least certainty.</p>
+      <h2 id="h-coverage">Which job site to search</h2>
+      <p class="sec-dek">“Remote” is four different data models — coverage and pay transparency vary wildly. Why it's here: most verified jobs appear on only one site, so a single-site search misses roles. Spread your search and favor sites that show pay.</p>
       <div class="viz duo"><div id="viz-share"></div><div id="viz-pay"></div></div>
       <div class="table-wrap"><table id="tbl-coverage">
-        <thead><tr><th scope="col">Source</th><th scope="col">Rows</th><th scope="col">Remote</th><th scope="col">Jobs</th><th scope="col">Source-unique</th><th scope="col">Pay disclosed</th><th scope="col">Median</th></tr></thead>
+        <thead><tr><th scope="col">Job site</th><th scope="col">Postings</th><th scope="col">Remote</th><th scope="col">Verified jobs</th><th scope="col">Only on this site</th><th scope="col">Shows pay</th><th scope="col">Median pay</th></tr></thead>
         <tbody></tbody>
       </table></div>
-      <h3>Overlap</h3>
+      <h3>Same job on multiple sites</h3>
       <div class="table-wrap"><table id="tbl-overlap">
         <thead><tr><th scope="col">Pair</th><th scope="col">Shared jobs</th></tr></thead>
         <tbody></tbody>
@@ -92,7 +105,8 @@
     </section>
 
     <section aria-labelledby="h-where">
-      <h2 id="h-where">Where the jobs are</h2>
+      <h2 id="h-where">Who is hiring, and where</h2>
+      <p class="sec-dek">Top employers are your target list — these systems hire remote nurses repeatedly. Top states show where employers hire most; remote still means licensed somewhere, so treat this as your license shortlist.</p>
       <div class="two-col">
         <div>
           <h3>Top states <label class="filter">Filter <input id="q-state" type="search" placeholder="e.g. TX" autocomplete="off" /></label></h3>
@@ -106,38 +120,41 @@
     </section>
 
     <section aria-labelledby="h-board">
-      <h2 id="h-board">First-party board check</h2>
-      <p class="sec-dek">The admin export is the source of truth. Board jobs are a coverage check, not part of the four-API count.</p>
+      <h2 id="h-board">Cross-check: the NurseRemotely board</h2>
+      <p class="sec-dek">We checked 40 curated board roles against the four big engines — most never surfaced there. Why it's here: niche boards catch what aggregators miss, and the unmatched list below is 15 real leads.</p>
       <div class="board-grid" id="board-grid"></div>
-      <h3>Board jobs not surfaced by the APIs</h3>
+      <h3>Roles hiring on the board</h3>
+      <ul class="facts" id="list-categories"></ul>
+      <h3>Worth a look: board roles the big sites missed</h3>
       <ul class="unmatched" id="list-unmatched"></ul>
     </section>
 
     <section aria-labelledby="h-detail">
-      <h2 id="h-detail">Pay, licensure, fine print</h2>
+      <h2 id="h-detail">Pay, licenses and schedules</h2>
+      <p class="sec-dek">What employers actually ask for. Why it's here: set your pay expectations, see which licenses unlock the most roles, and pick full-time, part-time, or contract on purpose.</p>
       <div class="two-col">
         <div>
-          <h3>Licensure signals</h3>
+          <h3>Licenses employers ask for</h3>
           <ul class="facts" id="list-licence"></ul>
-          <h3>Employment mix</h3>
+          <h3>Full-time, part-time, contract</h3>
           <ul class="facts" id="list-employment"></ul>
         </div>
         <div>
-          <h3>Requests</h3>
+          <h3>Searches behind this snapshot</h3>
           <ul class="facts" id="list-requests"></ul>
-          <h3>Detail sample</h3>
+          <h3>Spot-checks</h3>
           <ul class="facts" id="list-details"></ul>
         </div>
       </div>
     </section>
 
     <section aria-labelledby="h-caveats">
-      <h2 id="h-caveats">What this is not</h2>
+      <h2 id="h-caveats">Before you apply, know this</h2>
       <ul class="caveats">
-        <li>Not a census of the market — a snapshot of four engines on one day.</li>
-        <li>“$85k” is the median of <em>disclosed</em> postings, not the market.</li>
-        <li>LinkedIn list rows carry no description, so they cannot contribute licence or pay signals.</li>
-        <li>Strict deduplication collapses same-unit roles; treat counts as a lower bound.</li>
+        <li>One day's snapshot, not the whole market — new remote roles post daily, so re-check the <a href="#h-live">job list</a>.</li>
+        <li>The pay figure is the median of postings that <em>disclose</em> pay (about half) — not a market rate or an offer.</li>
+        <li>LinkedIn results arrive without descriptions, so license and pay signals come from the other three sites.</li>
+        <li>Jobs are deduped by employer + title + state, so treat counts as a floor, not a ceiling.</li>
       </ul>
       <p class="method-link">Method: <a href="https://github.com/ulukfuni/remote-nursing-job-census/blob/main/docs/METHOD.md">docs/METHOD.md</a> · Findings: <a href="https://github.com/ulukfuni/remote-nursing-job-census/blob/main/docs/FINDINGS.md">docs/FINDINGS.md</a></p>
     </section>

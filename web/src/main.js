@@ -44,8 +44,8 @@ function renderHeadline() {
   $('stamp-date').textContent = 'SNAPSHOT ' + String(m.snapshot).slice(0, 10);
   $('universe-note').textContent =
     mode === 'strict'
-      ? `Strict universe: normalized employer + title + state. ${fmt(t.remote_jobs)} clusters from ${fmt(t.remote_rows)} rows; query-implied LinkedIn rows excluded.`
-      : `Broad universe: strict rows plus query-implied LinkedIn rows, fuzzy-merged (title Jaccard ≥ 0.75, compatible location) to ${fmt(m.broad.fuzzy_jobs)} clusters. Treat as an upper bound.`;
+      ? `Verified remote: deduped by employer + title + state — ${fmt(t.remote_jobs)} distinct jobs from ${fmt(t.remote_rows)} postings. Fuzzy LinkedIn rows left out.`
+      : `Wider net: verified postings plus likely-remote LinkedIn rows, merged to ${fmt(m.broad.fuzzy_jobs)} possible jobs. An upper bound — expect some duds.`;
 }
 
 function renderFreshness() {
@@ -58,7 +58,7 @@ function renderFreshness() {
     const th = document.createElement('td');
     th.scope = 'row';
     const code = document.createElement('code');
-    code.textContent = e;
+    code.textContent = SHORT[e] || e;
     th.append(code);
     tr.append(th, td(fmt(r.total)), td(fmt(r.in_window)), td(fmt(r.undated)), td(fmt(r.older)));
     body.append(tr);
@@ -77,7 +77,7 @@ function renderCoverage() {
     const th = document.createElement('td');
     th.scope = 'row';
     const code = document.createElement('code');
-    code.textContent = e;
+    code.textContent = SHORT[e] || e;
     th.append(code);
     tr.append(
       th,
@@ -97,7 +97,7 @@ function renderCoverage() {
     const tr = document.createElement('tr');
     const th = document.createElement('td');
     th.scope = 'row';
-    th.textContent = pair;
+    th.textContent = String(pair).split('+').map((e) => SHORT[e.trim()] || e.trim()).join(' + ');
     tr.append(th, td(fmt(n)));
     ob.append(tr);
   }
@@ -153,11 +153,11 @@ function renderBoard() {
     return;
   }
   const cells = [
-    [fp.rn_in_window, 'RN-type in window'],
-    [fp.matched + ` (${fp.matched_pct}%)`, 'matched by APIs'],
-    [fp.unmatched + ` (${fp.unmatched_pct}%)`, 'not surfaced'],
+    [fp.rn_in_window, 'RN jobs this week'],
+    [fp.matched + ` (${fp.matched_pct}%)`, 'also on big job sites'],
+    [fp.unmatched + ` (${fp.unmatched_pct}%)`, 'only on this board'],
     [money(fp.median_annual_usd), 'board median pay'],
-    [fp.publish_lag_median + ' days', 'median publish lag'],
+    [fp.publish_lag_median + ' days', 'typical posting delay'],
     [fp.imported + ' / ' + fp.direct, 'imported / direct']
   ];
   for (const [v, k] of cells) {
@@ -179,6 +179,19 @@ function renderBoard() {
     li.textContent = t;
     ul.append(li);
   }
+  const cats = $('list-categories');
+  if (cats) {
+    cats.replaceChildren();
+    for (const [name, n] of fp.top_categories || []) {
+      const li = document.createElement('li');
+      const kk = document.createElement('span');
+      kk.textContent = name;
+      const vv = document.createElement('span');
+      vv.textContent = fmt(n);
+      li.append(kk, vv);
+      cats.append(li);
+    }
+  }
 }
 
 function renderFinePrint() {
@@ -198,28 +211,28 @@ function renderFinePrint() {
   };
   const lic = m.licensure;
   facts('list-licence', [
-    ['rows with licence signal', `${fmt(lic.rows_with_signal)} (${lic.rows_with_signal_pct}%)`],
-    ['compact / NLC mentions', fmt(lic.compact_mentions)],
+    ['postings that name a license', `${fmt(lic.rows_with_signal)} (${lic.rows_with_signal_pct}%)`],
+    ['multistate / compact mentions', fmt(lic.compact_mentions)],
     ...Object.entries(lic.states)
       .sort((a, b) => b[1] - a[1])
       .slice(0, 5)
-      .map(([st, n]) => [`state named: ${st}`, fmt(n)])
+      .map(([st, n]) => [`${st} license named`, fmt(n)])
   ]);
   facts(
     'list-employment',
     Object.entries(m.employment)
       .sort((a, b) => b[1] - a[1])
-      .map(([k, v]) => [k, fmt(v)])
+      .map(([k, v]) => [k === 'unspecified' ? 'schedule not listed' : k, fmt(v)])
   );
   facts('list-requests', [
-    ['search requests', fmt(m.requests.pages)],
-    ['detail requests', fmt(m.requests.details)],
-    ['total', fmt(m.requests.total)]
+    ['searches run', fmt(m.requests.pages)],
+    ['postings opened', fmt(m.requests.details)],
+    ['total requests', fmt(m.requests.total)]
   ]);
   const d = snapshot.details || {};
   facts('list-details', [
-    ['LinkedIn sampled / disclosed', `${fmt(d.linkedin?.sampled)} / ${d.linkedin?.salary_disclosure_pct ?? 0}%`],
-    ['Zip sampled / still active', `${fmt(d.ziprecruiter?.sampled)} / ${fmt(d.ziprecruiter?.active)}`],
+    ['LinkedIn checked / showed pay', `${fmt(d.linkedin?.sampled)} / ${d.linkedin?.salary_disclosure_pct ?? 0}%`],
+    ['ZipRecruiter checked / still live', `${fmt(d.ziprecruiter?.sampled)} / ${fmt(d.ziprecruiter?.active)}`],
     ['Google listings with ratings', `${fmt(d.google_listing?.with_ratings)}/${fmt(d.google_listing?.sampled)}`]
   ]);
 }
@@ -305,8 +318,8 @@ function renderJobs() {
   const count = $('jobs-count');
   if (count) {
     count.textContent = liveJobs.length
-      ? `Showing ${fmt(rows.length)} of ${fmt(liveJobs.length)} live postings`
-      : 'No live sweep yet — run one to fill this table.';
+      ? `Showing ${fmt(rows.length)} of ${fmt(liveJobs.length)} postings`
+      : 'No sweep yet — run the local server and sweep to fill this table.';
   }
 }
 
@@ -393,11 +406,11 @@ function renderFunnel() {
   const t = m.totals;
   const raw = t.rows + m.window.undated + m.window.older_excluded;
   const steps = mode === 'strict'
-    ? [['rows returned', raw], ['in 7-day window', t.rows], ['strict remote rows', t.remote_rows], ['strict jobs', t.remote_jobs]]
-    : [['rows returned', raw], ['in 7-day window', t.rows], ['broad rows', t.inclusive_rows], ['fuzzy-merged jobs', m.broad.fuzzy_jobs]];
+    ? [['postings collected', raw], ['posted in the last 7 days', t.rows], ['flagged remote', t.remote_rows], ['verified remote jobs', t.remote_jobs]]
+    : [['postings collected', raw], ['posted in the last 7 days', t.rows], ['possibly remote', t.inclusive_rows], ['possible jobs, overlaps merged', m.broad.fuzzy_jobs]];
   const max = Math.max(1, ...steps.map(([, v]) => v));
   const W = 560, rowH = 46, labelW = 150, valW = 70;
-  const svg = svgEl('svg', { viewBox: `0 0 ${W} ${steps.length * rowH + 8}`, role: 'img', 'aria-label': 'Funnel from rows returned to unique jobs' });
+  const svg = svgEl('svg', { viewBox: `0 0 ${W} ${steps.length * rowH + 8}`, role: 'img', 'aria-label': 'Funnel from postings collected to verified jobs' });
   steps.forEach(([label, v], i) => {
     const g = svgEl('g', { class: 'frow' });
     g.append(svgText(0, i * rowH + 28, label));
@@ -416,7 +429,7 @@ function renderFreshnessViz() {
   host.replaceChildren();
   const f = section().freshness;
   const W = 560, rowH = 40, labelW = 110;
-  const svg = svgEl('svg', { viewBox: `0 0 ${W} ${ENGINES.length * rowH + 8}`, role: 'img', 'aria-label': 'Freshness stacked by engine' });
+  const svg = svgEl('svg', { viewBox: `0 0 ${W} ${ENGINES.length * rowH + 8}`, role: 'img', 'aria-label': 'Freshness stacked by job site' });
   ENGINES.forEach((e, i) => {
     const r = f[e];
     const total = Math.max(1, r.total);
@@ -435,7 +448,7 @@ function renderFreshnessViz() {
   host.append(svg);
   const legend = document.createElement('div');
   legend.className = 'legend';
-  legend.innerHTML = '<span><i class="sw seg-ok"></i>in window</span><span><i class="sw seg-warn"></i>undated</span><span><i class="sw seg-old"></i>older</span>';
+  legend.innerHTML = '<span><i class="sw seg-ok"></i>posted ≤7 days ago</span><span><i class="sw seg-warn"></i>no date shown</span><span><i class="sw seg-old"></i>older than 7 days</span>';
   host.append(legend);
 }
 
@@ -448,7 +461,7 @@ function renderShareViz() {
   const total = entries.reduce((s, [, v]) => s + v, 0) || 1;
   const jobs = mode === 'strict' ? t.remote_jobs : t.inclusive_jobs;
   const R = 70, C = 2 * Math.PI * R;
-  const svg = svgEl('svg', { viewBox: '0 0 200 170', role: 'img', 'aria-label': 'Jobs by number of sources' });
+  const svg = svgEl('svg', { viewBox: '0 0 200 170', role: 'img', 'aria-label': 'Verified jobs by number of job sites' });
   let off = 25;
   entries.forEach(([k, v], i) => {
     const len = (v / total) * C;
@@ -463,14 +476,14 @@ function renderShareViz() {
   });
   const num = svgText(100, 74, fmt(jobs), 'big');
   num.setAttribute('text-anchor', 'middle');
-  const cap = svgText(100, 94, mode === 'strict' ? 'strict jobs' : 'broad jobs', 'cap');
+  const cap = svgText(100, 94, mode === 'strict' ? 'verified jobs' : 'possible jobs', 'cap');
   cap.setAttribute('text-anchor', 'middle');
   svg.append(num, cap);
   host.append(svg);
   const legend = document.createElement('div');
   legend.className = 'legend';
   legend.innerHTML = entries.map(([k, v], i) =>
-    `<span><i class="sw s${i % 4}"></i>${k === '1' ? 'one source' : k + ' sources'} · ${fmt(v)}</span>`).join('');
+    `<span><i class="sw s${i % 4}"></i>${k === '1' ? '1 site' : k + ' sites'} · ${fmt(v)}</span>`).join('');
   host.append(legend);
 }
 
@@ -480,7 +493,7 @@ function renderPayViz() {
   host.replaceChildren();
   const m = section();
   const W = 560, rowH = 40, labelW = 110;
-  const svg = svgEl('svg', { viewBox: `0 0 ${W} ${ENGINES.length * rowH + 8}`, role: 'img', 'aria-label': 'Pay disclosure by engine' });
+  const svg = svgEl('svg', { viewBox: `0 0 ${W} ${ENGINES.length * rowH + 8}`, role: 'img', 'aria-label': 'Pay transparency by job site' });
   ENGINES.forEach((e, i) => {
     const s = m.per_source[e];
     const g = svgEl('g', { class: 'frow' });
