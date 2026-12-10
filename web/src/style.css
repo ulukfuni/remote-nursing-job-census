@@ -1,17 +1,22 @@
-/* Chart-room editorial: warm paper, ink, one clinical teal, signal red reserved for caveats. */
+/* NurseRemotely theme: white surface, Karla, royal blue #2b54ff, soft card shadow. */
 :root {
-  --paper: #faf7f0;
-  --paper-2: #f3eee2;
-  --ink: #1d1a15;
-  --muted: #6f675c;
-  --line: #ddd3c0;
-  --teal: #0e6e62;
-  --teal-ink: #0a4f46;
+  --paper: #ffffff;
+  --paper-2: #eff6ff;
+  --ink: #111827;
+  --muted: #737373;
+  --line: #eaebf3;
+  --line-strong: #d4d4d4;
+  --brand: #2b54ff;
+  --brand-hover: #4469ff;
+  --brand-ink: #1d4ed8;
+  --brand-deep: #086cd9;
+  --brand-badge: #eaf4ff;
   --red: #b3372f;
-  --chip: #fffdf7;
-  --radius: 10px;
-  --display: "Fraunces", Georgia, "Times New Roman", serif;
-  --body: "Public Sans", -apple-system, "Segoe UI", Helvetica, sans-serif;
+  --chip: #ffffff;
+  --radius: 12px;
+  --shadow: 0px 1px 6px 0px rgba(156, 159, 181, 0.15);
+  --display: "Karla", "Inter var", -apple-system, "Segoe UI", Helvetica, sans-serif;
+  --body: "Karla", "Inter var", -apple-system, "Segoe UI", Helvetica, sans-serif;
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 }
 
@@ -19,9 +24,7 @@
 
 body {
   margin: 0;
-  background:
-    radial-gradient(1200px 300px at 80% -60px, #efe7d3 0%, transparent 60%),
-    var(--paper);
+  background: var(--paper);
   color: var(--ink);
   font-family: var(--body);
   line-height: 1.55;
@@ -43,7 +46,9 @@ body {
 }
 
 .masthead {
-  border-bottom: 3px double var(--ink);
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+  box-shadow: var(--shadow);
   padding: 2.5rem 1.25rem 1.75rem;
 }
 .masthead-inner { max-width: 1080px; margin: 0 auto; }
@@ -53,13 +58,13 @@ body {
   font-size: 0.78rem;
   letter-spacing: 0.18em;
   text-transform: uppercase;
-  color: var(--teal-ink);
+  color: var(--brand);
   font-weight: 700;
 }
 
 h1 {
   font-family: var(--display);
-  font-weight: 560;
+  font-weight: 700;
   font-size: clamp(2.2rem, 5vw, 3.6rem);
   line-height: 1.02;
   margin: 0 0 0.5rem;
@@ -73,27 +78,30 @@ h1 {
   font-family: var(--mono);
   font-size: 0.72rem;
   letter-spacing: 0.08em;
-  border: 1.5px solid var(--ink);
+  border: 1px solid var(--brand-deep);
   border-radius: 4px;
   padding: 0.2rem 0.55rem;
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--brand-badge);
+  color: var(--brand-deep);
 }
-.stamp.ghost { background: transparent; color: var(--ink); }
+.stamp.ghost { background: transparent; color: var(--muted); border-color: var(--line-strong); }
 
 .mode-toggle { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .chip {
   font: inherit;
   cursor: pointer;
-  border: 1.5px solid var(--ink);
+  border: 1px solid var(--line-strong);
   background: var(--chip);
-  border-radius: 999px;
+  color: var(--ink);
+  border-radius: 4px;
   padding: 0.45rem 1rem;
 }
 .chip b { font-variant-numeric: tabular-nums; }
-.chip.active { background: var(--teal); border-color: var(--teal); color: #fff; }
+.chip:not(.active):hover { border-color: var(--brand); color: var(--brand); }
+.chip.active { background: var(--brand); border-color: var(--brand); color: #fff; }
+.chip.active:hover { background: var(--brand-hover); border-color: var(--brand-hover); }
 .chip:focus-visible, input:focus-visible, a:focus-visible, button:focus-visible {
-  outline: 2px solid var(--teal);
+  outline: 2px solid var(--brand);
   outline-offset: 2px;
 }
 
@@ -110,6 +118,7 @@ main { max-width: 1080px; margin: 0 auto; padding: 0 1.25rem 3rem; }
   background: var(--chip);
   border: 1px solid var(--line);
   border-radius: var(--radius);
+  box-shadow: var(--shadow);
   padding: 0.8rem 1rem;
 }
 .stat-n {
@@ -122,9 +131,9 @@ main { max-width: 1080px; margin: 0 auto; padding: 0 1.25rem 3rem; }
 .stat-l { font-size: 0.82rem; color: var(--muted); }
 
 .caveat {
-  border-left: 3px solid var(--red);
-  color: #5c2b27;
-  background: #f8ece7;
+  border-left: 3px solid var(--brand);
+  color: var(--brand-deep);
+  background: var(--paper-2);
   padding: 0.6rem 0.9rem;
   border-radius: 0 8px 8px 0;
   font-size: 0.92rem;
@@ -132,7 +141,7 @@ main { max-width: 1080px; margin: 0 auto; padding: 0 1.25rem 3rem; }
 
 h2 {
   font-family: var(--display);
-  font-weight: 560;
+  font-weight: 700;
   font-size: clamp(1.5rem, 3vw, 2rem);
   margin: 2.2rem 0 0.15rem;
   letter-spacing: -0.005em;
@@ -140,7 +149,7 @@ h2 {
 .sec-dek { color: var(--muted); margin: 0 0 1rem; max-width: 68ch; }
 h3 { font-size: 1.02rem; margin: 1.4rem 0 0.5rem; }
 
-.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); background: var(--chip); }
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); background: var(--chip); box-shadow: var(--shadow); }
 table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
 th, td { text-align: left; padding: 0.55rem 0.8rem; border-bottom: 1px solid var(--line); white-space: nowrap; }
 th {
@@ -180,7 +189,7 @@ td:not(:first-child), th:not(:first-child) { text-align: right; }
   grid-column: 1 / -1;
   height: 6px;
   border-radius: 3px;
-  background: linear-gradient(90deg, var(--teal) var(--w, 0%), #e4dcc8 var(--w, 0%));
+  background: linear-gradient(90deg, var(--brand) var(--w, 0%), var(--brand-badge) var(--w, 0%));
 }
 
 .board-grid {
@@ -192,6 +201,7 @@ td:not(:first-child), th:not(:first-child) { text-align: right; }
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--chip);
+  box-shadow: var(--shadow);
   padding: 0.7rem 0.9rem;
 }
 .board-grid .v { display: block; font-family: var(--display); font-size: 1.6rem; }
@@ -207,10 +217,11 @@ td:not(:first-child), th:not(:first-child) { text-align: right; }
 .method-link { color: var(--muted); font-size: 0.9rem; }
 
 footer {
-  border-top: 3px double var(--ink);
+  border-top: 1px solid var(--line);
   padding: 1rem 1.25rem 2.5rem;
   color: var(--muted);
   font-size: 0.85rem;
+  background: var(--paper);
 }
 footer p { max-width: 1080px; margin: 0 auto; }
 code { font-family: var(--mono); font-size: 0.85em; }
@@ -225,7 +236,7 @@ code { font-family: var(--mono); font-size: 0.85em; }
 }
 
 /* Live sweep + jobs table */
-.sweep { border: 1px solid var(--line); border-radius: var(--radius); background: var(--chip); padding: 1rem; }
+.sweep { border: 1px solid var(--line); border-radius: var(--radius); background: var(--chip); box-shadow: var(--shadow); padding: 1rem; }
 .sweep-status { margin: 0; font-size: 0.9rem; color: var(--muted); font-family: var(--mono); font-size: 0.8rem; }
 .filters { display: flex; flex-wrap: wrap; gap: 0.8rem; margin-bottom: 0.6rem; font-size: 0.9rem; }
 .filters label { display: flex; align-items: center; gap: 0.4rem; color: var(--muted); }
@@ -236,14 +247,14 @@ code { font-family: var(--mono); font-size: 0.85em; }
 .filters .check { cursor: pointer; }
 .jobs-count { font-size: 0.85rem; color: var(--muted); margin: 0.2rem 0 0.6rem; }
 #tbl-jobs td:first-child { white-space: normal; min-width: 12rem; }
-#tbl-jobs a { color: var(--teal-ink); }
+#tbl-jobs a { color: var(--brand); }
 
-/* Data viz: series palette + svg text; tables stay the source of truth. */
+/* Data viz: NurseRemotely blues; tables stay the source of truth. */
 :root {
-  --c1: #0e6e62;
-  --c2: #c98a2d;
-  --c3: #4a6fa5;
-  --c4: #b3372f;
+  --c1: #2b54ff;
+  --c2: #4469ff;
+  --c3: #086cd9;
+  --c4: #8fc3ff;
 }
 .viz { margin: 0 0 1.1rem; }
 .viz svg { width: 100%; height: auto; display: block; }
@@ -257,7 +268,7 @@ code { font-family: var(--mono); font-size: 0.85em; }
 .viz .bar.s3 { fill: var(--c4); }
 .viz .seg-ok { fill: var(--c1); }
 .viz .seg-warn { fill: var(--c2); }
-.viz .seg-old { fill: #b9b2a4; }
+.viz .seg-old { fill: #d4d4d4; }
 .viz .ring { fill: none; }
 .viz .ring.s0 { stroke: var(--c1); }
 .viz .ring.s1 { stroke: var(--c2); }
@@ -271,6 +282,6 @@ code { font-family: var(--mono); font-size: 0.85em; }
 .legend .sw.s3 { background: var(--c4); }
 .legend .sw.seg-ok { background: var(--c1); }
 .legend .sw.seg-warn { background: var(--c2); }
-.legend .sw.seg-old { background: #b9b2a4; }
+.legend .sw.seg-old { background: #d4d4d4; }
 .duo { display: grid; grid-template-columns: 230px 1fr; gap: 0 2rem; align-items: start; }
 @media (max-width: 760px) { .duo { grid-template-columns: 1fr; } }
