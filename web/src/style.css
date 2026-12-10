@@ -237,3 +237,40 @@ code { font-family: var(--mono); font-size: 0.85em; }
 .jobs-count { font-size: 0.85rem; color: var(--muted); margin: 0.2rem 0 0.6rem; }
 #tbl-jobs td:first-child { white-space: normal; min-width: 12rem; }
 #tbl-jobs a { color: var(--teal-ink); }
+
+/* Data viz: series palette + svg text; tables stay the source of truth. */
+:root {
+  --c1: #0e6e62;
+  --c2: #c98a2d;
+  --c3: #4a6fa5;
+  --c4: #b3372f;
+}
+.viz { margin: 0 0 1.1rem; }
+.viz svg { width: 100%; height: auto; display: block; }
+.viz .lbl { font-size: 12px; font-family: var(--body); fill: var(--ink); }
+.viz .val { font-size: 12px; fill: var(--muted); font-variant-numeric: tabular-nums; }
+.viz .big { font-family: var(--display); font-size: 28px; fill: var(--ink); }
+.viz .cap { font-size: 11px; fill: var(--muted); }
+.viz .bar.s0 { fill: var(--c1); }
+.viz .bar.s1 { fill: var(--c2); }
+.viz .bar.s2 { fill: var(--c3); }
+.viz .bar.s3 { fill: var(--c4); }
+.viz .seg-ok { fill: var(--c1); }
+.viz .seg-warn { fill: var(--c2); }
+.viz .seg-old { fill: #b9b2a4; }
+.viz .ring { fill: none; }
+.viz .ring.s0 { stroke: var(--c1); }
+.viz .ring.s1 { stroke: var(--c2); }
+.viz .ring.s2 { stroke: var(--c3); }
+.viz .ring.s3 { stroke: var(--c4); }
+.legend { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; font-size: 0.8rem; color: var(--muted); margin-top: 0.35rem; }
+.legend .sw { display: inline-block; width: 0.8em; height: 0.8em; border-radius: 2px; margin-right: 0.35em; }
+.legend .sw.s0 { background: var(--c1); }
+.legend .sw.s1 { background: var(--c2); }
+.legend .sw.s2 { background: var(--c3); }
+.legend .sw.s3 { background: var(--c4); }
+.legend .sw.seg-ok { background: var(--c1); }
+.legend .sw.seg-warn { background: var(--c2); }
+.legend .sw.seg-old { background: #b9b2a4; }
+.duo { display: grid; grid-template-columns: 230px 1fr; gap: 0 2rem; align-items: start; }
+@media (max-width: 760px) { .duo { grid-template-columns: 1fr; } }

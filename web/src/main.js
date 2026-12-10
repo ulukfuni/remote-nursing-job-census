@@ -226,6 +226,7 @@ function renderFinePrint() {
 
 function render() {
   renderHeadline();
+  renderViz();
   renderFreshness();
   renderCoverage();
   renderGeo();
@@ -366,4 +367,135 @@ function bootJobs() {
     if (el) el.addEventListener('input', renderJobs);
   }
   loadJobs().then(pollRefresh);
+}
+
+// ---- data viz (SVG, no dependencies; tables stay the source of truth) ---------
+const SVGNS = 'http://www.w3.org/2000/svg';
+const SHORT = { google_jobs: 'Google', indeed_jobs: 'Indeed', linkedin_jobs: 'LinkedIn', ziprecruiter_jobs: 'ZipRecruiter' };
+
+function svgEl(tag, attrs = {}) {
+  const el = document.createElementNS(SVGNS, tag);
+  for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+  return el;
+}
+
+function svgText(x, y, str, cls = '') {
+  const t = svgEl('text', { x, y, class: ('lbl ' + cls).trim() });
+  t.textContent = str;
+  return t;
+}
+
+function renderFunnel() {
+  const host = $('viz-funnel');
+  if (!host) return;
+  host.replaceChildren();
+  const m = section();
+  const t = m.totals;
+  const raw = t.rows + m.window.undated + m.window.older_excluded;
+  const steps = mode === 'strict'
+    ? [['rows returned', raw], ['in 7-day window', t.rows], ['strict remote rows', t.remote_rows], ['strict jobs', t.remote_jobs]]
+    : [['rows returned', raw], ['in 7-day window', t.rows], ['broad rows', t.inclusive_rows], ['fuzzy-merged jobs', m.broad.fuzzy_jobs]];
+  const max = Math.max(1, ...steps.map(([, v]) => v));
+  const W = 560, rowH = 46, labelW = 150, valW = 70;
+  const svg = svgEl('svg', { viewBox: `0 0 ${W} ${steps.length * rowH + 8}`, role: 'img', 'aria-label': 'Funnel from rows returned to unique jobs' });
+  steps.forEach(([label, v], i) => {
+    const g = svgEl('g', { class: 'frow' });
+    g.append(svgText(0, i * rowH + 28, label));
+    const w = Math.max(8, Math.round(((W - labelW - valW) * v) / max));
+    const bar = svgEl('rect', { x: labelW, y: i * rowH + 8, width: w, height: 26, rx: 4, class: 'bar s' + (i % 4) });
+    g.append(bar);
+    g.append(svgText(labelW + w + 10, i * rowH + 28, fmt(v), 'val'));
+    svg.append(g);
+  });
+  host.append(svg);
+}
+
+function renderFreshnessViz() {
+  const host = $('viz-fresh');
+  if (!host) return;
+  host.replaceChildren();
+  const f = section().freshness;
+  const W = 560, rowH = 40, labelW = 110;
+  const svg = svgEl('svg', { viewBox: `0 0 ${W} ${ENGINES.length * rowH + 8}`, role: 'img', 'aria-label': 'Freshness stacked by engine' });
+  ENGINES.forEach((e, i) => {
+    const r = f[e];
+    const total = Math.max(1, r.total);
+    const segs = [[r.in_window, 'seg-ok'], [r.undated, 'seg-warn'], [r.older, 'seg-old']];
+    const g = svgEl('g', { class: 'frow' });
+    g.append(svgText(0, i * rowH + 25, SHORT[e] || e));
+    let x = labelW;
+    for (const [v, cls] of segs) {
+      const w = Math.round(((W - labelW - 44) * v) / total);
+      if (w > 0) g.append(svgEl('rect', { x, y: i * rowH + 8, width: w, height: 22, class: 'seg ' + cls }));
+      x += w;
+    }
+    g.append(svgText(x + 8, i * rowH + 25, fmt(r.total), 'val'));
+    svg.append(g);
+  });
+  host.append(svg);
+  const legend = document.createElement('div');
+  legend.className = 'legend';
+  legend.innerHTML = '<span><i class="sw seg-ok"></i>in window</span><span><i class="sw seg-warn"></i>undated</span><span><i class="sw seg-old"></i>older</span>';
+  host.append(legend);
+}
+
+function renderShareViz() {
+  const host = $('viz-share');
+  if (!host) return;
+  host.replaceChildren();
+  const t = section().totals;
+  const entries = Object.entries(t.clusters_by_source_count).sort((a, b) => a[0] - b[0]);
+  const total = entries.reduce((s, [, v]) => s + v, 0) || 1;
+  const jobs = mode === 'strict' ? t.remote_jobs : t.inclusive_jobs;
+  const R = 70, C = 2 * Math.PI * R;
+  const svg = svgEl('svg', { viewBox: '0 0 200 170', role: 'img', 'aria-label': 'Jobs by number of sources' });
+  let off = 25;
+  entries.forEach(([k, v], i) => {
+    const len = (v / total) * C;
+    const c = svgEl('circle', {
+      cx: 100, cy: 78, r: R, fill: 'none', 'stroke-width': 26,
+      class: 'ring s' + (i % 4),
+      'stroke-dasharray': `${Math.max(0, len - 2)} ${C}`,
+      'stroke-dashoffset': -off, transform: 'rotate(-90 100 78)'
+    });
+    svg.append(c);
+    off += len;
+  });
+  const num = svgText(100, 74, fmt(jobs), 'big');
+  num.setAttribute('text-anchor', 'middle');
+  const cap = svgText(100, 94, mode === 'strict' ? 'strict jobs' : 'broad jobs', 'cap');
+  cap.setAttribute('text-anchor', 'middle');
+  svg.append(num, cap);
+  host.append(svg);
+  const legend = document.createElement('div');
+  legend.className = 'legend';
+  legend.innerHTML = entries.map(([k, v], i) =>
+    `<span><i class="sw s${i % 4}"></i>${k === '1' ? 'one source' : k + ' sources'} · ${fmt(v)}</span>`).join('');
+  host.append(legend);
+}
+
+function renderPayViz() {
+  const host = $('viz-pay');
+  if (!host) return;
+  host.replaceChildren();
+  const m = section();
+  const W = 560, rowH = 40, labelW = 110;
+  const svg = svgEl('svg', { viewBox: `0 0 ${W} ${ENGINES.length * rowH + 8}`, role: 'img', 'aria-label': 'Pay disclosure by engine' });
+  ENGINES.forEach((e, i) => {
+    const s = m.per_source[e];
+    const g = svgEl('g', { class: 'frow' });
+    g.append(svgText(0, i * rowH + 25, SHORT[e] || e));
+    const w = Math.round(((W - labelW - 170) * s.salary_disclosure_pct) / 100);
+    g.append(svgEl('rect', { x: labelW, y: i * rowH + 8, width: Math.max(2, w), height: 22, rx: 4, class: 'bar s' + (i % 4) }));
+    g.append(svgText(labelW + Math.max(2, w) + 8, i * rowH + 25, `${s.salary_disclosure_pct}% · ${money(s.median_annual_usd)}`, 'val'));
+    svg.append(g);
+  });
+  host.append(svg);
+}
+
+function renderViz() {
+  renderFunnel();
+  renderFreshnessViz();
+  renderShareViz();
+  renderPayViz();
 }

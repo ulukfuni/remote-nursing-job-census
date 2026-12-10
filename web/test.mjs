@@ -8,9 +8,11 @@ import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
-function makeEl() {
+function makeEl(tag = 'div') {
   const listeners = {};
   const el = {
+    tag,
+    attrs: {},
     children: [],
     scrollHeight: 1800,
     style: { setProperty: () => {} },
@@ -22,7 +24,8 @@ function makeEl() {
     hidden: true,
     scope: '',
     title: '',
-    setAttribute: () => {},
+    setAttribute: (k, v) => { el.attrs[k] = String(v); },
+    getAttribute: (k) => el.attrs[k],
     append: (...kids) => { el.children.push(...kids); },
     get firstChild() { return el.children[0]; },
     replaceChildren: () => { el.children = []; },
@@ -43,7 +46,8 @@ globalThis.document = {
     if (!byQuery.has(sel)) byQuery.set(sel, makeEl());
     return byQuery.get(sel);
   },
-  createElement: () => makeEl()
+  createElement: (t) => makeEl(t),
+  createElementNS: (ns, t) => makeEl(t)
 };
 
 const json = JSON.parse(fs.readFileSync(path.join(here, 'public', 'data', 'snapshot-2026-12-05.json'), 'utf8'));
@@ -154,6 +158,44 @@ test('embed mode reports height to the parent frame', () => {
   assert.ok(posted.length > 0);
   assert.equal(posted[0][0].type, 'census-height');
   assert.equal(posted[0][0].height, 1800);
+});
+
+const svgOf = (id) => byId.get(id).children[0];
+const groups = (svg) => svg.children.filter((c) => c.tag === 'g');
+const rects = (g) => g.children.filter((c) => c.tag === 'rect' || c.tag === 'circle');
+
+test('funnel shows 4 shrinking steps ending at 484', () => {
+  const rows = groups(svgOf('viz-funnel'));
+  assert.equal(rows.length, 4);
+  const widths = rows.map((g) => Number(g.children.find((c) => c.tag === 'rect').attrs.width));
+  assert.ok(widths[0] >= widths[1] && widths[1] >= widths[2] && widths[2] >= widths[3]);
+  assert.equal(rows[3].children[2].textContent, '484');
+});
+
+test('freshness stacks 4 engines with in-window/undated/older', () => {
+  const rows = groups(svgOf('viz-fresh'));
+  assert.equal(rows.length, 4);
+  for (const g of rows) assert.ok(rects(g).length >= 1);
+});
+
+test('share donut splits jobs by source count', () => {
+  const svg = svgOf('viz-share');
+  assert.equal(svg.children.filter((c) => c.tag === 'circle').length, 2);
+  const texts = svg.children.filter((c) => c.tag === 'text').map((t) => t.textContent);
+  assert.ok(texts.includes('484'));
+});
+
+test('pay bars cover all engines with medians', () => {
+  const rows = groups(svgOf('viz-pay'));
+  assert.equal(rows.length, 4);
+  assert.match(rows[1].children[2].textContent, /97%.*88,400/);
+});
+
+test('viz follows the broad toggle', () => {
+  byId.get('mode-broad')._fire('click');
+  const rows = groups(svgOf('viz-funnel'));
+  assert.equal(rows[3].children[2].textContent, '746');
+  byId.get('mode-strict')._fire('click');
 });
 
 await new Promise((r) => setTimeout(r, 50));
