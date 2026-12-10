@@ -71,6 +71,15 @@ await test('GET /api/tools lists 3 dashboard tools', async () => {
   assert.deepEqual(json.tools.map((t) => t.name).sort(), ['board_check', 'salary_stats', 'snapshot_stats']);
 });
 
+await test('GET / serves the built dashboard HTML intact', async () => {
+  const res = await fetch(`http://127.0.0.1:${p1}/`);
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get('content-type'), /text\/html/);
+  const html = await res.text();
+  assert.ok(html.includes('id="h-live"'), 'dashboard serves the live sweep section');
+  assert.ok(!html.includes('"type":"Buffer"'), 'static bytes must not be JSON-stringified');
+});
+
 await test('GET /api/snapshot serves published counts', async () => {
   const { status, json } = await call(p1, 'GET', '/api/snapshot');
   assert.equal(status, 200);

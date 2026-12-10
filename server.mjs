@@ -54,9 +54,10 @@ const MIME = {
 };
 
 function send(res, status, body, type = 'application/json; charset=utf-8') {
-  const text = typeof body === 'string' ? body : JSON.stringify(body);
-  res.writeHead(status, { 'content-type': type, 'content-length': Buffer.byteLength(text) });
-  res.end(text);
+  // Buffers (static files) go out raw; objects are JSON. Never stringify a Buffer.
+  const out = Buffer.isBuffer(body) ? body : typeof body === 'string' ? body : JSON.stringify(body);
+  res.writeHead(status, { 'content-type': type, 'content-length': Buffer.byteLength(out) });
+  res.end(out);
 }
 
 function readBody(req) {
