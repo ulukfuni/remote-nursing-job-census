@@ -98,7 +98,7 @@ Default plan: 252 SearchApi requests (~$1.01 at $4/1,000), before early paginati
 - [`docs/FINDINGS.md`](docs/FINDINGS.md) — the numbers and the claims that survive scrutiny.
 - [`docs/ARTICLE-NOTES.md`](docs/ARTICLE-NOTES.md) — outline for the technical post.
 - [`CONTRIBUTING.md`](CONTRIBUTING.md) — local setup, test, and PR rules.
-- [`docs/DEPLOY.md`](docs/DEPLOY.md) — Pages explorer + container server split.
+- [`docs/DEPLOY.md`](docs/DEPLOY.md) — Vercel explorer + container server split.
 - [`SECURITY.md`](SECURITY.md) — vulnerability reporting.
 
 ## Scope

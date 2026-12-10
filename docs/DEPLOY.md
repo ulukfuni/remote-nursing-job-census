@@ -4,13 +4,14 @@ Two independently deployable halves. The explorer is static and keyless;
 the server holds the keys. Same origin serves both with zero CORS;
 split hosts need `ALLOWED_ORIGIN`.
 
-## Explorer → GitHub Pages (snapshot only)
+## Explorer → Vercel (snapshot only)
 
-`.github/workflows/pages.yml` builds `web/dist` and deploys on every `main`
-push. One-time setup: repo Settings → Pages → Source: **GitHub Actions**.
-`vite.config.js` uses `base: './'`, so subpaths work. No keys, no server:
-the sweep button and live endpoints answer “server not reachable”;
-everything else renders from the bundled snapshot.
+`vercel.json` builds `web/dist` (`npm --prefix web ci && npm --prefix web
+run build`); no env vars needed. Import the repo, keep the framework
+preset on Other (the file drives the build), deploy. Pushes to `main`
+redeploy automatically. No keys, no server: the sweep button and live
+endpoints answer “server not reachable”; everything else renders from
+the bundled snapshot.
 
 ## Server → container (live dashboard)
 
@@ -52,16 +53,9 @@ Fly/Render: deploy the Dockerfile, set the env vars, attach a volume at
 `/app/.data`. No buildpacks, no extra services. Trigger sweeps with
 `POST /api/refresh` (cron-friendly; the dashboard itself is read-only).
 
-## Vercel → static explorer (snapshot only)
-
-`vercel.json` builds `web/dist` (`npm --prefix web ci && npm --prefix web
-run build`); no env vars needed. Import the repo, keep the framework
-preset on Other (the file drives the build), deploy. The sweep button and
-live endpoints answer "server not reachable" until `/api/*` resolves.
 
 ## Embed on Nurse Remotely (iframe)
-
-1. Serve HTML somewhere: Vercel above, Pages, or the container.
+1. Serve HTML somewhere: Vercel above or the container.
 2. Scope framing: `FRAME_ANCESTORS=https://www.nurseremotely.com https://nurseremotely.com`.
    Without it the page stays frameable anywhere (fine for testing, not for launch).
 3. The sweep is server-side: point the embed at the container host, **not**
