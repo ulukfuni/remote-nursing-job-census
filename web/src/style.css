@@ -237,6 +237,7 @@ code { font-family: var(--mono); font-size: 0.85em; }
 
 /* Live sweep + jobs table */
 .sweep { border: 1px solid var(--line); border-radius: var(--radius); background: var(--chip); box-shadow: var(--shadow); padding: 1rem; }
+.filters[hidden], .table-wrap[hidden] { display: none; }
 .sweep-status { margin: 0; font-size: 0.9rem; color: var(--muted); font-family: var(--mono); font-size: 0.8rem; }
 .filters { display: flex; flex-wrap: wrap; gap: 0.8rem; margin-bottom: 0.6rem; font-size: 0.9rem; }
 .filters label { display: flex; align-items: center; gap: 0.4rem; color: var(--muted); }

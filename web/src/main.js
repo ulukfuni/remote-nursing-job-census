@@ -262,7 +262,6 @@ async function boot() {
     $('load-error').hidden = false;
     return;
   }
-  // Guard: explorer must show the published numbers.
   const strictJobs = snapshot?.strict?.totals?.remote_jobs;
   if (strictJobs !== 484) {
     $('load-error').hidden = false;
@@ -276,6 +275,7 @@ boot();
 
 // ---- live jobs ---------------------------------------------------------------
 let liveJobs = [];
+let liveBackend = true; // false on a static host: /api/* unreachable
 
 function jobMatches(r) {
   const q = ($('f-q').value || '').trim().toLowerCase();
@@ -292,6 +292,11 @@ function renderJobs() {
   const body = document.querySelector('#tbl-jobs tbody');
   if (!body) return;
   body.replaceChildren();
+  if (!liveBackend) {
+    const note = $('jobs-count');
+    if (note) note.textContent = 'Live search runs on the server-backed dashboard — the snapshot findings below stand alone.';
+    return;
+  }
   const rows = liveJobs.filter(jobMatches).slice(0, 200);
   for (const r of rows) {
     const tr = document.createElement('tr');
@@ -328,10 +333,20 @@ async function loadJobs() {
     const res = await fetch('/api/jobs');
     const data = res.ok ? await res.json() : null;
     liveJobs = Array.isArray(data) ? data : [];
+    setSweepLive(res.ok && Array.isArray(data));
   } catch {
     liveJobs = [];
+    setSweepLive(false);
   }
   renderJobs();
+}
+
+function setSweepLive(ok) {
+  liveBackend = ok;
+  const filters = document.querySelector('#sweep .filters');
+  if (filters) filters.hidden = !ok;
+  const wrap = document.querySelector('#sweep .table-wrap');
+  if (wrap) wrap.hidden = !ok;
 }
 
 async function pollRefresh() {
@@ -343,7 +358,7 @@ async function pollRefresh() {
     if (res.ok) st = await res.json();
   } catch { /* static host without server */ }
   if (!st) {
-    status.textContent = 'Snapshot only — run `npm run serve` for live sweeps.';
+    status.textContent = 'Snapshot only — live search runs on the server-backed dashboard.';
     return;
   }
   if (st.status === 'running') {
