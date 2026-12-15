@@ -2,7 +2,7 @@
 
 ![CI](https://github.com/ulukfuni/remote-nursing-job-census/actions/workflows/ci.yml/badge.svg)
 
-A reproducible snapshot of US remote nursing postings across four SearchApi job engines, with an optional comparison against a Jobboardly-powered board.
+A reproducible snapshot of US remote nursing postings across four [SearchApi](https://www.searchapi.io/?utm_source=dev&utm_medium=ambassador&utm_campaign=vietnguyen.site) job engines, with an optional comparison against a Jobboardly-powered board.
 
 No dependencies. Node 22+ (global `fetch`, `--env-file-if-exists`).
 
