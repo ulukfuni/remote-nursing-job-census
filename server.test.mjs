@@ -12,6 +12,16 @@ const ROOT = path.dirname(fileURLToPath(import.meta.url));
 let n = 0;
 const test = async (name, fn) => { await fn(); n++; console.log(`ok ${n} - ${name}`); };
 
+// Minimal serve root: snapshot data plus a synthetic web/dist so tests do not
+// depend on Vite having been built first (web/dist is gitignored).
+const serveRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'census-serve-root-'));
+fs.cpSync(path.join(ROOT, 'results'), path.join(serveRoot, 'results'), { recursive: true });
+fs.mkdirSync(path.join(serveRoot, 'web', 'dist'), { recursive: true });
+fs.writeFileSync(
+  path.join(serveRoot, 'web', 'dist', 'index.html'),
+  '<!doctype html><html lang="en"><body><h2 id="h-live">Search the jobs</h2></body></html>'
+);
+
 // ---- mock SearchApi: one dated, paid job for every engine -------------------
 function mockSearchApi() {
   const srv = http.createServer((req, res) => {
@@ -35,8 +45,8 @@ function mockSearchApi() {
   return new Promise((r) => srv.listen(0, '127.0.0.1', () => r(srv)));
 }
 
-function startServer(env = {}) {
-  const child = spawn(process.execPath, ['server.mjs', '--port', '0'], {
+function startServer(env = {}, root = ROOT) {
+  const child = spawn(process.execPath, ['server.mjs', '--root', root, '--port', '0'], {
     cwd: ROOT,
     env: { ...process.env, ...env }
   });
@@ -63,7 +73,7 @@ async function call(port, method, p, body) {
 }
 
 // ---- keyless server: snapshot tools work, live ones refuse -------------------
-const { child: c1, port: p1 } = await startServer({ SEARCHAPI_API_KEY: '' });
+const { child: c1, port: p1 } = await startServer({ SEARCHAPI_API_KEY: '' }, serveRoot);
 
 await test('GET /api/tools lists 3 dashboard tools', async () => {
   const { status, json } = await call(p1, 'GET', '/api/tools');
@@ -195,13 +205,13 @@ mock.close();
 fs.rmSync(dataDir, { recursive: true, force: true });
 
 await test('frame-ancestors scopes embedding when set', async () => {
-  const { child, port } = await startServer({ FRAME_ANCESTORS: 'https://www.nurseremotely.com https://nurseremotely.com' });
+  const { child, port } = await startServer({ FRAME_ANCESTORS: 'https://www.nurseremotely.com https://nurseremotely.com' }, serveRoot);
   const page = await fetch(`http://127.0.0.1:${port}/`);
   assert.equal(page.headers.get('content-security-policy'), 'frame-ancestors https://www.nurseremotely.com https://nurseremotely.com');
   const api = await fetch(`http://127.0.0.1:${port}/api/status`);
   assert.equal(api.headers.get('content-security-policy'), null);
   child.kill();
-  const { child: c2, port: p2 } = await startServer({});
+  const { child: c2, port: p2 } = await startServer({}, serveRoot);
   const open = await fetch(`http://127.0.0.1:${p2}/`);
   assert.equal(open.headers.get('content-security-policy'), null);
   c2.kill();
@@ -218,5 +228,7 @@ await test('CORS absent, reflected, preflight', async () => {
   assert.equal(preflight.status, 204);
   child.kill();
 });
+
+fs.rmSync(serveRoot, { recursive: true, force: true });
 
 console.log(`\n${n} server tests passed`);
