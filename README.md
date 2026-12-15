@@ -90,7 +90,7 @@ docs/                  method notes and article notes
 
 ## Cost
 
-Default plan: 252 SearchApi requests (~$1.01 at $4/1,000), before early pagination stops. SearchApi bills only HTTP 200 responses; per-plan limit is 20% of monthly credits per hour. The Jobboardly API is 20 pages for 991 jobs and does not consume SearchApi credits.
+Default plan: 252 [SearchApi](https://www.searchapi.io/?utm_source=dev&utm_medium=ambassador&utm_campaign=vietnguyen.site) requests (~$1.01 at $4/1,000), before early pagination stops. SearchApi bills only HTTP 200 responses; per-plan limit is 20% of monthly credits per hour. The Jobboardly API is 20 pages for 991 jobs and does not consume SearchApi credits.
 
 ## Docs
 
