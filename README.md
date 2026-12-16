@@ -4,6 +4,8 @@
 
 A reproducible snapshot of US remote nursing postings across four [SearchApi](https://www.searchapi.io/?utm_source=dev&utm_medium=ambassador&utm_campaign=vietnguyen.site) job engines, with an optional comparison against a Jobboardly-powered board.
 
+A "How it was made" [article](https://www.vietnguyen.site/making-remote-nursing-census/) includes the developer talking about this repo.
+
 No dependencies. Node 22+ (global `fetch`, `--env-file-if-exists`).
 
 ## What it does
